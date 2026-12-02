@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { ApiError, ApiResponse } from '@/types';
+import { jwtDecode } from 'jwt-decode';
 import { tokenStorage } from './tokenStorage';
 import { currentAssistantThread } from './assistantAudit';
 import { reportApiFailure, reportSignOut } from './monitoring';
@@ -54,13 +55,30 @@ export const tokenSentWith = (authorization: unknown): string | null =>
  */
 const isForCurrentToken = (sentWith: string | null): boolean => !!sentWith && sentWith === tokenStorage.get();
 
+const claimsOf = (token: string): { iat?: number; sid?: string } | null => {
+  try {
+    return jwtDecode<{ iat?: number; sid?: string }>(token);
+  } catch {
+    return null;
+  }
+};
+
+/** A refresh must be newer than, and for the same session as, the token it replaces; anything else is a replayed header. */
+const supersedes = (refreshed: string, current: string): boolean => {
+  const next = claimsOf(refreshed);
+  const now = claimsOf(current);
+  if (!next?.iat || !now) return false;
+  if (now.iat && next.iat < now.iat) return false;
+  return !now.sid || next.sid === now.sid;
+};
+
 /** The backend re-issues the token when role, name or employee link changed since login. */
 export const adoptRefreshedToken = (headers: unknown, sentWith: string | null): void => {
   const token =
     headers instanceof Headers
       ? headers.get('x-refreshed-token')
       : (headers as Record<string, unknown> | undefined)?.['x-refreshed-token'];
-  if (typeof token !== 'string' || !token || !isForCurrentToken(sentWith)) return;
+  if (typeof token !== 'string' || !token || !isForCurrentToken(sentWith) || !supersedes(token, sentWith!)) return;
   tokenStorage.set(token);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('tokenRefreshed', { detail: { token } }));

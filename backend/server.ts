@@ -15,6 +15,14 @@ const app = express();
 // Trust proxy - Required when behind reverse proxy (Railway, Render, nginx, etc.)
 app.set('trust proxy', 1);
 
+// API responses are per-user and carry X-Refreshed-Token. A cached 304 replays the old headers, handing
+// the client a stale token for a signed-out session, so nothing here may be cached or revalidated.
+app.set('etag', false);
+app.use((_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
 // Security middleware - Helmet
 app.use(helmet({
   contentSecurityPolicy: {
