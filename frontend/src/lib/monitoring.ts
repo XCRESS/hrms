@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { createRoutesFromChildren, matchRoutes, Routes, useLocation, useNavigationType } from 'react-router';
 import * as Sentry from '@sentry/react';
 import { jwtDecode } from 'jwt-decode';
 import { tokenStorage } from './tokenStorage';
@@ -15,11 +17,33 @@ const currentUser = (): { id: string; role?: string } | null => {
   }
 };
 
+const apiUrl = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000/api';
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const isProduction = import.meta.env.MODE === 'production';
+
 export function initMonitoring(): void {
   if (!dsn) return;
   Sentry.init({
     dsn,
     environment: import.meta.env.MODE,
+    // Vercel exposes the commit to Vite builds; Railway's backend uses the same sha, so both share a release.
+    release: import.meta.env.VITE_VERCEL_GIT_COMMIT_SHA as string | undefined,
+    initialScope: { tags: { service: 'frontend' } },
+    integrations: [
+      Sentry.reactRouterV7BrowserTracingIntegration({
+        useEffect,
+        useLocation,
+        useNavigationType,
+        createRoutesFromChildren,
+        matchRoutes,
+      }),
+      // Recorded only around an error; every text node, input and image is masked.
+      Sentry.replayIntegration({ maskAllText: true, maskAllInputs: true, blockAllMedia: true }),
+    ],
+    tracesSampleRate: isProduction ? 0.1 : 1.0,
+    tracePropagationTargets: [new RegExp(`^${escapeRegExp(apiUrl)}`)],
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 1.0,
     // v11 collects bodies, headers and query params by default; this is HR and salary data. Users are identified by id only.
     dataCollection: {
       userInfo: false,
@@ -68,6 +92,8 @@ export function reportApiFailure(info: { status?: number; method?: string; url?:
     extra: { message: info.message },
   });
 }
+
+export const SentryRoutes = Sentry.withSentryReactRouterV7Routing(Routes);
 
 export const captureException = (error: unknown, context?: Record<string, unknown>): void => {
   if (dsn) Sentry.captureException(error, context ? { extra: context } : undefined);

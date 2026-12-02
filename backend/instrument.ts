@@ -1,10 +1,16 @@
 import 'dotenv/config';
 import * as Sentry from '@sentry/node';
 
+/** Loaded with `node --import` so Sentry can patch Express and Pino before the app imports them (ESM). */
 if (process.env.SENTRY_DSN) {
   Sentry.init({
     dsn: process.env.SENTRY_DSN,
     environment: process.env.NODE_ENV ?? 'development',
+    release: process.env.RAILWAY_GIT_COMMIT_SHA,
+    initialScope: { tags: { service: 'backend' } },
+    tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
+    // Info logs are per-request noise and can carry names/emails; warnings include the auth denials worth seeing.
+    integrations: [Sentry.pinoIntegration({ log: { levels: ['warn', 'error', 'fatal'] } })],
     // v11 collects bodies, headers, DB params and stack locals by default; this is HR and salary data.
     dataCollection: {
       userInfo: false,
@@ -16,6 +22,5 @@ if (process.env.SENTRY_DSN) {
       stackFrameVariables: false,
       genAI: { inputs: false, outputs: false },
     },
-    tracesSampleRate: 0,
   });
 }

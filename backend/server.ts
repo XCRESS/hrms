@@ -1,4 +1,3 @@
-import "./instrument.js";
 import express, { type Request, type Response } from "express";
 import mongoose from "mongoose";
 import dotenv from "dotenv";

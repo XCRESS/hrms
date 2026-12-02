@@ -1,7 +1,7 @@
 import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { BrowserRouter, Routes, Route, Navigate } from "react-router";
+import { BrowserRouter, Route, Navigate } from "react-router";
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
 import Login from "./components/login-form";
@@ -17,7 +17,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import RequireRole from './components/auth/RequireRole';
 import SettingsRoute from './components/auth/SettingsRoute';
 import { registerServiceWorker } from './services/pushClient';
-import { initMonitoring } from './lib/monitoring';
+import { initMonitoring, SentryRoutes } from './lib/monitoring';
 
 initMonitoring();
 
@@ -95,7 +95,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
                             <ConfirmProvider>
                             <BrowserRouter>
                                 <Suspense fallback={<PageLoader />}>
-                                    <Routes>
+                                    <SentryRoutes>
                                         {/* Landing Page */}
                                         <Route path="/" element={<LandingPage />} />
 
@@ -176,7 +176,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
 
                                         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                                         <Route path="*" element={<NotFound />} />
-                                    </Routes>
+                                    </SentryRoutes>
                                 </Suspense>
                             </BrowserRouter>
                             </ConfirmProvider>

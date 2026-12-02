@@ -6,8 +6,8 @@
   "type": "module",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node dist/server.js",
-    "dev": "tsx watch server.ts",
+    "start": "node --enable-source-maps --import ./dist/instrument.js dist/server.js",
+    "dev": "tsx watch --import ./instrument.ts server.ts",
     "build": "tsc --build",
     "build:clean": "tsc --build --clean && tsc --build",
     "type-check": "tsc --noEmit",
