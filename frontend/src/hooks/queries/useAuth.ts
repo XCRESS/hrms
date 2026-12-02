@@ -41,6 +41,46 @@ export const useProfile = (options?: { enabled?: boolean }) => {
   });
 };
 
+export interface DeviceSession {
+  id: string;
+  browser: string;
+  os: string;
+  deviceType: 'desktop' | 'mobile' | 'tablet' | 'unknown';
+  ip?: string;
+  lastSeenAt: string;
+  createdAt: string;
+  current: boolean;
+}
+
+export const useSessions = () =>
+  useQuery({
+    queryKey: queryKeys.auth.sessions(),
+    queryFn: async () => {
+      const { data } = await axiosInstance.get<ApiResponse<DeviceSession[]>>(API_ENDPOINTS.AUTH.SESSIONS);
+      return data.data ?? [];
+    },
+    staleTime: 30 * 1000,
+  });
+
+export const useRevokeSession = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => axiosInstance.delete(API_ENDPOINTS.AUTH.SESSION(id)),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.auth.sessions() }),
+  });
+};
+
+export const useRevokeOtherSessions = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await axiosInstance.post<ApiResponse<{ revoked: number }>>(API_ENDPOINTS.AUTH.REVOKE_OTHER_SESSIONS);
+      return data.data?.revoked ?? 0;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.auth.sessions() }),
+  });
+};
+
 // ============================================================================
 // MUTATIONS
 // ============================================================================

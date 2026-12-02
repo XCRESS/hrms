@@ -1,35 +1,15 @@
-import type { ReactNode } from 'react';
-import { Navigate, useLocation } from 'react-router';
-import { jwtDecode } from 'jwt-decode';
+import { useEffect, type ReactNode } from 'react';
+import { Navigate, useLocation, type Location } from 'react-router';
 import { tokenStorage } from '@/lib/tokenStorage';
+import { getCurrentRole, isSignedIn, type Role } from '@/lib/session';
+import { reportSignOut } from '@/lib/monitoring';
 
-export type Role = 'admin' | 'hr' | 'employee';
+function SignedOutRedirect({ from, hasRole }: { from: Location; hasRole: boolean }) {
+  useEffect(() => {
+    if (tokenStorage.get()) reportSignOut('client_guard', { reason: 'session_expired', path: from.pathname, hasRole });
+  }, [from.pathname, hasRole]);
 
-interface TokenPayload {
-  role?: string;
-  exp?: number;
-}
-
-/**
- * Read the current role straight from the stored JWT.
- *
- * Deliberately synchronous: this runs during render on every guarded
- * navigation, so it must not fetch, await, or trigger an effect. Decoding an
- * already-in-memory token is a few microseconds and adds no routing latency.
- */
-export function getCurrentRole(): Role | null {
-  const token = tokenStorage.get();
-  if (!token) return null;
-
-  try {
-    const { role } = jwtDecode<TokenPayload>(token);
-    if (role === 'admin' || role === 'hr' || role === 'employee') {
-      return role;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  return <Navigate to="/auth/login?reason=session_expired" state={{ from }} replace />;
 }
 
 interface RequireRoleProps {
@@ -48,26 +28,10 @@ interface RequireRoleProps {
 export default function RequireRole({ roles, children }: RequireRoleProps) {
   const location = useLocation();
 
-  if (!tokenStorage.exists()) {
-    return (
-      <Navigate
-        to="/auth/login?reason=session_expired"
-        state={{ from: location }}
-        replace
-      />
-    );
-  }
-
   const role = getCurrentRole();
 
-  if (!role) {
-    return (
-      <Navigate
-        to="/auth/login?reason=session_expired"
-        state={{ from: location }}
-        replace
-      />
-    );
+  if (!role || !isSignedIn()) {
+    return <SignedOutRedirect from={location} hasRole={!!role} />;
   }
 
   if (!roles.includes(role)) {

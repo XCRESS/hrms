@@ -25,6 +25,7 @@
   "dependencies": {
     "@ai-sdk/openai": "4.0.109",
     "@aws-sdk/client-s3": "^3.1116.0",
+    "@sentry/node": "^11.22.0",
     "@tiptap/core": "3.32.2",
     "@tiptap/extension-subscript": "3.32.2",
     "@tiptap/extension-superscript": "3.32.2",

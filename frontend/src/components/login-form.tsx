@@ -10,6 +10,7 @@ import singup from "../assets/signupImg.png";
 import { useToast } from "@/components/ui/toast.jsx";
 import { Eye, EyeOff, Bug, Copy, AlertTriangle } from "lucide-react";
 import DebugUtils from "../utils/debugUtils";
+import { isSignedIn } from "@/lib/session";
 import { syncPush } from "@/services/pushClient";
 
 interface ErrorDetails {
@@ -50,8 +51,7 @@ export default function LoginForm({ className, ...props }: LoginFormProps) {
 
   // Redirect authenticated users to dashboard
   useEffect(() => {
-    const token = localStorage.getItem("authToken");
-    if (token) {
+    if (isSignedIn()) {
       navigate("/dashboard");
     }
   }, [navigate]);

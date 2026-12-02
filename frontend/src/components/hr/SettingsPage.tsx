@@ -15,12 +15,26 @@ import {
     useRunRegularizationCleanup,
 } from '../../hooks/queries';
 
-import SettingsLayout from './settings/SettingsLayout';
+import { Settings, Clock, Building2, Landmark, Bell, MapPin, Palette, Network, MonitorSmartphone } from 'lucide-react';
+import SettingsLayout, { type SettingsNavItem } from './settings/SettingsLayout';
+
+const HR_SECTIONS: SettingsNavItem[] = [
+    { id: 'attendance', label: 'Attendance', icon: Clock },
+    { id: 'departments', label: 'Departments', icon: Building2 },
+    { id: 'companies', label: 'Companies', icon: Landmark },
+    { id: 'access', label: 'Team & Access', icon: Network },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'geofence', label: 'Geo Fence', icon: MapPin },
+    { id: 'appearance', label: 'Appearance', icon: Palette },
+    { id: 'devices', label: 'Devices', icon: MonitorSmartphone },
+    { id: 'general', label: 'General', icon: Settings },
+];
 import AttendanceSettings from './settings/AttendanceSettings';
 import DepartmentManagement from './settings/DepartmentManagement';
 import CompanyManagement from './settings/CompanyManagement';
 import AccessManagement from './settings/access/AccessManagement';
 import AppearanceSettings from './settings/AppearanceSettings';
+import ConnectedDevicesSettings from './settings/ConnectedDevicesSettings';
 import NotificationSettings from './settings/NotificationSettings';
 import GeneralSettings from './settings/GeneralSettings';
 import GeofenceSection from './settings/GeofenceSection';
@@ -366,6 +380,8 @@ const SettingsPage: React.FC = () => {
                 );
             case 'appearance':
                 return <AppearanceSettings />;
+            case 'devices':
+                return <ConnectedDevicesSettings />;
             case 'geofence':
                 return (
                     <GeofenceSection
@@ -385,6 +401,7 @@ const SettingsPage: React.FC = () => {
 
     return (
         <SettingsLayout
+            sections={HR_SECTIONS}
             activeSection={activeSection}
             onSectionChange={setActiveSection}
         >

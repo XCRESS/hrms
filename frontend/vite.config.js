@@ -3,6 +3,10 @@ import react from '@vitejs/plugin-react'
 import path from "path"
 import { fileURLToPath } from 'url';
 import tailwindcss from '@tailwindcss/vite'
+import { sentryVitePlugin } from '@sentry/vite-plugin'
+import process from 'node:process'
+
+const uploadSourcemaps = !!process.env.SENTRY_AUTH_TOKEN;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -41,13 +45,22 @@ export default defineConfig(({ mode }) => ({
       },
     }),
     tailwindcss(),
-  ],
+    // Maps are uploaded to Sentry then deleted, so they are never served publicly.
+    uploadSourcemaps && sentryVitePlugin({
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] },
+      telemetry: false,
+    }),
+  ].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
   },
   build: {
+    sourcemap: uploadSourcemaps ? 'hidden' : false,
     // Ensure proper MIME types for JS modules
     assetsInlineLimit: 0,
     rollupOptions: {

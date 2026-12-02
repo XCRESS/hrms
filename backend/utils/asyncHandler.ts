@@ -8,6 +8,16 @@ import type { IAuthRequest, AsyncRequestHandler } from '../types/index.js';
 import { APIError, ConflictError } from './errors.js';
 import { AttendanceError } from './attendance/attendanceErrorHandler.js';
 import logger from './logger.js';
+import * as Sentry from '@sentry/node';
+
+const report5xx = (err: unknown, req: Request): void => {
+  const userId = (req as IAuthRequest).user?._id?.toString();
+  Sentry.withScope((scope) => {
+    if (userId) scope.setUser({ id: userId });
+    scope.setTag('route', `${req.method} ${req.baseUrl}${req.route?.path ?? ''}`);
+    Sentry.captureException(err);
+  });
+};
 
 /**
  * Async wrapper that passes errors to the global error handler.
@@ -115,6 +125,7 @@ export function globalErrorHandler(
 
   // Handle our custom APIError classes (they have toJSON method)
   if (err instanceof APIError) {
+    if (err.statusCode >= 500) report5xx(err, req);
     return res.status(err.statusCode).json(err.toJSON());
   }
 
@@ -181,6 +192,7 @@ export function globalErrorHandler(
   // Log unexpected errors for debugging
   const error = err instanceof Error ? err : new Error('Unknown error');
   logger.error({ err: error, method: req.method, path: req.originalUrl }, 'Unhandled error');
+  report5xx(err, req);
 
   // Default error response
   const errorMessage =

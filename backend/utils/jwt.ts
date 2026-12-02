@@ -139,8 +139,9 @@ export function generateTokenFromUser(
     employee?: { toString(): string } | null;
     employeeId?: string;
     tokenVersion?: number;
+    sessionId?: string;
   },
-  expiresIn: string = '7d'
+  expiresIn: string | number = '7d'
 ): string {
   const payload: Omit<IJWTPayload, 'iat' | 'exp'> = {
     userId: user._id.toString(),
@@ -150,6 +151,7 @@ export function generateTokenFromUser(
     employee: user.employee?.toString(),
     employeeId: user.employeeId,
     tv: user.tokenVersion ?? 0,
+    ...(user.sessionId ? { sid: user.sessionId } : {}),
   };
 
   return generateToken(payload, expiresIn);

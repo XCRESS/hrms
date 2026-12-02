@@ -12,8 +12,7 @@ import {
   DollarSign,
   MessageCircle,
   Shield,
-  Settings,
-  Palette
+  Settings
 } from "lucide-react";
 import {
   IconLayoutDashboard,
@@ -31,7 +30,7 @@ import { useNavigate, Navigate, useLocation } from "react-router";
 import useAuth from "../hooks/authjwt";
 import { Outlet } from "react-router";
 import { tokenStorage } from "@/lib/tokenStorage";
-import { useQueryClient } from "@tanstack/react-query";
+import { useLogout } from "@/hooks/queries";
 import { detachPushOnLogout } from "@/services/pushClient";
 import ServiceWorkerBridge from "./notifications/ServiceWorkerBridge";
 import FestiveThemeSync from "./festive/FestiveThemeSync";
@@ -60,7 +59,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const userObject = useAuth() as User | null;
   const [open, setOpen] = useState(false);
-  const queryClient = useQueryClient();
+  const logout = useLogout();
 
   const token = tokenStorage.get();
   if (!token) {
@@ -89,8 +88,7 @@ export default function AppLayout() {
 
   const handleLogout = async () => {
     await detachPushOnLogout();
-    tokenStorage.remove();
-    queryClient.clear();
+    await logout.mutateAsync();
     navigate("/");
   };
 
@@ -236,10 +234,10 @@ export default function AppLayout() {
               icon: <Megaphone className={iconClass} />,
             },
             {
-              label: "Appearance",
+              label: "Settings",
               section: "Preferences",
-              href: "/appearance",
-              icon: <Palette className={iconClass} />,
+              href: "/settings",
+              icon: <Settings className={iconClass} />,
             },
         ]
       : []) as LinkItem[]),

@@ -26,6 +26,8 @@ export interface IUser extends Document {
   employeeId?: string;
   /** Bumped on password change; tokens carrying an older `tv` are rejected. */
   tokenVersion: number;
+  /** Set by "sign out other devices": tokens issued before sessions existed are then rejected. */
+  requireSession?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -38,6 +40,8 @@ export interface IJWTPayload extends JwtPayload {
   employee?: string;  // ObjectId as string
   employeeId?: string;
   tv?: number;
+  /** Session id; absent only on tokens issued before sessions existed. */
+  sid?: string;
 }
 
 export interface IAuthUser {
@@ -47,6 +51,7 @@ export interface IAuthUser {
   role: UserRole;
   employee?: Types.ObjectId;
   employeeId?: string;
+  sessionId?: string;
 }
 
 /** The employees a user may act on for one permission. */

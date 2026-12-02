@@ -1,29 +1,20 @@
 import React, { type ReactNode } from 'react';
-import { Settings, Clock, Building2, Landmark, Bell, MapPin, Palette, Network, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
-interface SettingsNavItem {
+export interface SettingsNavItem {
   id: string;
   label: string;
   icon: LucideIcon;
 }
 
 interface SettingsLayoutProps {
+  sections: SettingsNavItem[];
   activeSection: string;
   onSectionChange: (section: string) => void;
   children: ReactNode;
 }
 
-const SettingsLayout: React.FC<SettingsLayoutProps> = ({ activeSection, onSectionChange, children }) => {
-  const settingsNav: SettingsNavItem[] = [
-    { id: 'attendance', label: 'Attendance', icon: Clock },
-    { id: 'departments', label: 'Departments', icon: Building2 },
-    { id: 'companies', label: 'Companies', icon: Landmark },
-    { id: 'access', label: 'Team & Access', icon: Network },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
-    { id: 'geofence', label: 'Geo Fence', icon: MapPin },
-    { id: 'appearance', label: 'Appearance', icon: Palette },
-    { id: 'general', label: 'General', icon: Settings }
-  ];
+const SettingsLayout: React.FC<SettingsLayoutProps> = ({ sections: settingsNav, activeSection, onSectionChange, children }) => {
 
   return (
     <div className="min-h-full bg-background">

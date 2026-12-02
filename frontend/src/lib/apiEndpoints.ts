@@ -10,6 +10,9 @@ export const API_ENDPOINTS = {
     LOGIN: '/auth/login',
     REGISTER: '/auth/register',
     LOGOUT: '/auth/logout',
+    SESSIONS: '/auth/sessions',
+    SESSION: (id: string) => `/auth/sessions/${id}`,
+    REVOKE_OTHER_SESSIONS: '/auth/sessions/revoke-others',
   },
 
   // Employee Management

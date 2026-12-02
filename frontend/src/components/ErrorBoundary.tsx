@@ -1,5 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home, ChevronDown } from 'lucide-react';
+import { captureException } from '@/lib/monitoring';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -77,9 +78,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     this.setState({ error, errorInfo });
 
-    // The console is the only sink now. A window.reactErrors ring buffer used
-    // to be maintained here for DebugPanel to render; with that panel gone
-    // nothing read it back, so it was retaining error objects for no one.
+    captureException(error, { componentStack: errorInfo.componentStack });
     console.error('React Error Boundary caught an error:', error);
     console.error('Component Stack:', errorInfo.componentStack);
   }

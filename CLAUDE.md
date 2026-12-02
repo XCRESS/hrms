@@ -36,13 +36,14 @@ netstat -ano | findstr :4000 && taskkill //F //PID <pid>
 
 - **Open — raise at session start:** S3 documents are public URLs.
 - Change a password only via `setPassword` (`utils/password.ts`) — it bumps `tokenVersion`, which revokes existing JWTs.
+- **Sessions**: every login creates a `Session` row and the JWT carries its id (`sid`); deleting the row signs that device out (Settings → Devices). Any reissued token must keep `sid` and must not outlive its session's `expiresAt`.
 - Roles: `admin`, `hr`, `employee`.
 - **JWT** in `localStorage` via `frontend/src/lib/tokenStorage.ts`. Deliberately
   not httpOnly — tokens are pulled out for CLI/script testing.
 - bcrypt (cost 10) lives only in `utils/password.ts`.
 - **Backend guard** `middlewares/auth.middleware.ts` — `authMiddleware([roles])`.
   Roles go in the route, not inside the handler. `req.user` is read from the DB,
-  not the token. Costs 1–2 DB reads per request.
+  not the token. Costs 2–3 DB reads per request (User and Session in parallel).
 - **Link to employees by the `employee` ObjectId, never by `employeeId`** — it's
   a renameable label. A new model that stores it must be added to `COPIES` in
   `services/employeeIdRename.ts`.

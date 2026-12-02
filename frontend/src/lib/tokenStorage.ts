@@ -1,111 +1,77 @@
+import { jwtDecode } from 'jwt-decode';
+
+const TOKEN_KEY = 'authToken';
+const EXPIRES_KEY = 'authTokenExpiresAt';
+
+type Claims = { exp?: number; iat?: number };
+
+const decode = (token: string): Claims | null => {
+  try {
+    return jwtDecode<Claims>(token);
+  } catch {
+    return null;
+  }
+};
+
 /**
- * Token Storage Abstraction
- * Provides a safe, testable interface for token management
- * - SSR-safe (checks for window)
- * - Testable (can mock easily)
- * - Centralized (single source of truth)
- * - Future-proof (easy to switch to httpOnly cookies)
+ * Expiry is measured from when this device received the token (exp − iat), not
+ * the absolute `exp`, so a device clock that is days off can't expire a fresh token.
  */
+const localExpiry = (claims: Claims | null): number | null => {
+  if (!claims?.exp) return null;
+  return claims.iat ? Date.now() + (claims.exp - claims.iat) * 1000 : claims.exp * 1000;
+};
 
-class TokenStorage {
-  private readonly TOKEN_KEY = 'authToken';
-  private readonly TOKEN_EXPIRES_KEY = 'authTokenExpiresAt';
-
-  /**
-   * Get the authentication token
-   * Returns null if not found or in SSR context
-   */
-  get(): string | null {
-    if (typeof window === 'undefined') return null;
-    try {
-      return localStorage.getItem(this.TOKEN_KEY);
-    } catch (error) {
-      console.warn('Failed to read token from localStorage:', error);
-      return null;
-    }
+const safe = <T,>(fn: () => T, fallback: T): T => {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    return fn();
+  } catch {
+    return fallback;
   }
+};
 
-  /**
-   * Store the authentication token and parse expiration
-   */
+export const tokenStorage = {
+  get: (): string | null => safe(() => localStorage.getItem(TOKEN_KEY), null),
+
   set(token: string): void {
-    if (typeof window === 'undefined') return;
-    try {
-      localStorage.setItem(this.TOKEN_KEY, token);
+    safe(() => {
+      localStorage.setItem(TOKEN_KEY, token);
+      const expiresAt = localExpiry(decode(token));
+      if (expiresAt) localStorage.setItem(EXPIRES_KEY, String(expiresAt));
+      else localStorage.removeItem(EXPIRES_KEY);
+    }, undefined);
+  },
 
-      // Parse JWT to extract expiration time
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        if (payload.exp) {
-          const expiresAt = payload.exp * 1000; // Convert to milliseconds
-          localStorage.setItem(this.TOKEN_EXPIRES_KEY, expiresAt.toString());
-        }
-      } catch (parseError) {
-        console.warn('Failed to parse token expiration:', parseError);
-      }
-    } catch (error) {
-      console.error('Failed to store token in localStorage:', error);
-    }
-  }
-
-  /**
-   * Remove the authentication token and expiration
-   */
   remove(): void {
-    if (typeof window === 'undefined') return;
-    try {
-      localStorage.removeItem(this.TOKEN_KEY);
-      localStorage.removeItem(this.TOKEN_EXPIRES_KEY);
-    } catch (error) {
-      console.warn('Failed to remove token from localStorage:', error);
-    }
-  }
+    safe(() => {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(EXPIRES_KEY);
+    }, undefined);
+  },
 
-  /**
-   * Check if token is expired
-   */
-  isExpired(): boolean {
-    if (typeof window === 'undefined') return true;
-
-    try {
-      const expiresAt = localStorage.getItem(this.TOKEN_EXPIRES_KEY);
-      if (!expiresAt) return true;
-
-      const expirationTime = parseInt(expiresAt, 10);
-      return Date.now() > expirationTime;
-    } catch (error) {
-      console.warn('Failed to check token expiration:', error);
-      return true;
-    }
-  }
-
-  /**
-   * Check if token exists and is not expired
-   */
+  /** Client-side hint only; the backend decides. An unknown expiry counts as valid so the server can rule on it. */
   exists(): boolean {
     const token = this.get();
-    return !!token && !this.isExpired();
-  }
+    if (!token) return false;
+    const claims = decode(token);
+    if (!claims) return false;
+    const stored = Number(safe(() => localStorage.getItem(EXPIRES_KEY), null));
+    const expiresAt = stored || (claims.exp ? claims.exp * 1000 : null);
+    return expiresAt === null || Date.now() < expiresAt;
+  },
 
-  /**
-   * Get the time remaining until token expires (in milliseconds)
-   * Returns null if no expiration is set or token doesn't exist
-   */
-  getTimeUntilExpiry(): number | null {
-    if (typeof window === 'undefined') return null;
-
-    try {
-      const expiresAt = localStorage.getItem(this.TOKEN_EXPIRES_KEY);
-      if (!expiresAt) return null;
-
-      const expirationTime = parseInt(expiresAt, 10);
-      const timeRemaining = expirationTime - Date.now();
-      return timeRemaining > 0 ? timeRemaining : 0;
-    } catch (error) {
-      console.warn('Failed to get time until expiry:', error);
-      return null;
-    }
-  }
-}
-
-export const tokenStorage = new TokenStorage();
+  /** Why exists() said what it did, for error reports. Contains no token material. */
+  inspect() {
+    const token = this.get();
+    const claims = token ? decode(token) : null;
+    return {
+      hasToken: !!token,
+      decodes: !!claims,
+      storedExpiresAt: Number(safe(() => localStorage.getItem(EXPIRES_KEY), null)) || null,
+      exp: claims?.exp ?? null,
+      iat: claims?.iat ?? null,
+      deviceNow: Math.floor(Date.now() / 1000),
+    };
+  },
+};

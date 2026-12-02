@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { isSignedIn } from '@/lib/session';
 import { motion } from 'motion/react';
 import {
     ArrowRight, Play, Check, Mail, MapPin,
@@ -963,8 +964,7 @@ const LandingPage: React.FC = () => {
 
     // Redirect authenticated users to dashboard
     useEffect(() => {
-        const token = localStorage.getItem("authToken");
-        if (token) {
+        if (isSignedIn()) {
             navigate("/dashboard");
             return;
         }

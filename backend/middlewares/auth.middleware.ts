@@ -10,6 +10,8 @@ import { verifyToken, generateTokenFromUser } from '../utils/jwt.js';
 import { AuthenticationError, AuthorizationError } from '../utils/errors.js';
 import User from '../models/User.model.js';
 import Employee from '../models/Employee.model.js';
+import Session from '../models/Session.model.js';
+import { adoptLegacyToken, touchSession } from '../services/sessionService.js';
 import logger from '../utils/logger.js';
 
 export const REFRESHED_TOKEN_HEADER = 'X-Refreshed-Token';
@@ -106,7 +108,12 @@ export function authMiddleware(allowedRoles: UserRole[] = []) {
         throw new AuthenticationError('Invalid token payload: missing user ID');
       }
 
-      const account = await User.findById(userId).select('isActive role name email employee employeeId tokenVersion').lean();
+      const [account, trackedSession] = await Promise.all([
+        User.findById(userId).select('isActive role name email employee employeeId tokenVersion requireSession').lean(),
+        decoded.sid
+          ? Session.findOne({ _id: decoded.sid, user: userId }).select('_id lastSeenAt expiresAt').lean()
+          : null,
+      ]);
       if (!account || !account.isActive) {
         throw new AuthenticationError('Access Denied: User not found or inactive');
       }
@@ -115,6 +122,16 @@ export function authMiddleware(allowedRoles: UserRole[] = []) {
       if ((decoded.tv ?? 0) !== tokenVersion) {
         throw new AuthenticationError('Your password was changed. Please sign in again.');
       }
+
+      if (decoded.sid && !trackedSession) {
+        throw new AuthenticationError('This device was signed out. Please sign in again.');
+      }
+      if (!decoded.sid && account.requireSession) {
+        throw new AuthenticationError('This device was signed out. Please sign in again.');
+      }
+      if (trackedSession) touchSession(trackedSession, req);
+      const session = trackedSession ?? (await adoptLegacyToken(String(userId), token, decoded.exp, req));
+      const sessionId = session._id.toString();
 
       const linkedEmployee = await findLinkedEmployee(account);
 
@@ -127,15 +144,18 @@ export function authMiddleware(allowedRoles: UserRole[] = []) {
         role: account.role,
         employee: linkedEmployee?._id,
         employeeId: linkedEmployee?.employeeId,
+        sessionId,
       };
 
       // 4a. The client reads role and employeeId from the token, so hand it a
       // current one whenever the stored claims have drifted. Set before the role
-      // check so a demoted user's 403 still carries it.
-      if (tokenIsStale(decoded, req.user)) {
+      // check so a demoted user's 403 still carries it. The reissued token ends
+      // when its session does, so a refresh never outlives a sign-out.
+      if (!decoded.sid || tokenIsStale(decoded, req.user)) {
+        const remaining = Math.max(60, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
         res.setHeader(
           REFRESHED_TOKEN_HEADER,
-          generateTokenFromUser({ ...req.user, employee: req.user.employee ?? null, tokenVersion })
+          generateTokenFromUser({ ...req.user, employee: req.user.employee ?? null, tokenVersion }, remaining)
         );
       }
 

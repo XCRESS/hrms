@@ -81,3 +81,7 @@ export default {
 export const updateUserRoleSchema = z.object({ role: roleSchema });
 
 export type UpdateUserRoleInput = z.infer<typeof updateUserRoleSchema>;
+
+export const sessionIdParamsSchema = z.object({ id: objectIdSchema });
+
+export type SessionIdParams = z.infer<typeof sessionIdParamsSchema>;

@@ -27,6 +27,7 @@ export const queryKeys = {
   auth: {
     all: () => ['auth'] as const,
     profile: () => ['auth', 'profile'] as const,
+    sessions: () => ['auth', 'sessions'] as const,
   },
 
   // Employees

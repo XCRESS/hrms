@@ -10,6 +10,7 @@ import type { Response } from 'express';
 import User from '../models/User.model.js';
 import Employee from '../models/Employee.model.js';
 import { generateTokenFromUser } from '../utils/jwt.js';
+import { startSession, SESSION_TTL_SECONDS } from '../services/sessionService.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ValidationError, NotFoundError, BadRequestError } from '../utils/errors.js';
@@ -87,8 +88,8 @@ export const login = asyncHandler(async (req: IAuthRequest, res: Response) => {
     throw new ValidationError('Invalid credentials');
   }
 
-  // Generate token with all user data
-  const token = generateTokenFromUser(user);
+  const sessionId = await startSession(user._id, req);
+  const token = generateTokenFromUser({ ...user.toObject(), sessionId }, SESSION_TTL_SECONDS);
 
   res.json({ success: true, message: 'Login successful', token });
 });

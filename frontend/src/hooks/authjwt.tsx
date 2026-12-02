@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import {jwtDecode} from "jwt-decode";
 import { useNavigate } from "react-router";
+import { tokenStorage } from "@/lib/tokenStorage";
+import { isSignedIn } from "@/lib/session";
 
 interface JwtPayload {
   userId: string;      // Standardized field name
@@ -18,13 +20,10 @@ interface JwtPayload {
  * Pure and synchronous so it can seed state during the first render.
  */
 function readUserFromToken(): JwtPayload | null {
-  const token = localStorage.getItem("authToken");
-  if (!token) return null;
-
+  const token = tokenStorage.get();
+  if (!token || !isSignedIn()) return null;
   try {
-    const decoded = jwtDecode<JwtPayload>(token);
-    if (decoded.exp && decoded.exp * 1000 < Date.now()) return null;
-    return decoded;
+    return jwtDecode<JwtPayload>(token);
   } catch {
     return null;
   }
@@ -41,8 +40,7 @@ export default function useAuth() {
 
   useEffect(() => {
     const checkAndSetUser = () => {
-      const token = localStorage.getItem("authToken");
-      if (!token) {
+      if (!tokenStorage.get()) {
         setUser(null);
         return;
       }
@@ -53,7 +51,7 @@ export default function useAuth() {
       // token; either way the stored token is no longer usable.
       if (!decoded) {
         console.warn("Token expired or invalid, redirecting to login");
-        localStorage.removeItem("authToken");
+        tokenStorage.remove();
         setUser(null);
         navigate("/auth/login", { replace: true });
         return;

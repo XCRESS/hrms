@@ -2,6 +2,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { ApiError, ApiResponse } from '@/types';
 import { tokenStorage } from './tokenStorage';
 import { currentAssistantThread } from './assistantAudit';
+import { reportApiFailure, reportSignOut } from './monitoring';
 
 // Base URL from environment or fallback
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
@@ -59,6 +60,7 @@ export const adoptRefreshedToken = (headers: unknown): void => {
 /** Ends the session on 401, and on 403 only for SESSION_REVOKED; a plain role mismatch must not log the user out. */
 export const handleAuthFailure = (status: number | undefined, body: { message?: string; code?: string } | undefined): string | null => {
   const redirect = (reason: string) => {
+    reportSignOut('server', { reason, status, code: body?.code, message: body?.message });
     tokenStorage.remove();
     if (typeof window !== 'undefined' && !window.location.pathname.includes('/auth/')) {
       window.location.href = `/auth/login?reason=${reason}`;
@@ -119,6 +121,9 @@ axiosInstance.interceptors.response.use(
 
     // Handle network errors
     else if (error.code === 'ERR_NETWORK' || !error.response) {
+      if (error.code !== 'ERR_CANCELED') {
+        reportApiFailure({ network: true, method: error.config?.method, url: error.config?.url, message: error.message });
+      }
       customError.isServerUnavailable = true;
       customError.isDNSError = true;
       customError.message = 'Network error. Please check your connection.';
@@ -134,6 +139,15 @@ axiosInstance.interceptors.response.use(
     // Use server error message if available
     else if (error.response?.data?.message) {
       customError.message = error.response.data.message;
+    }
+
+    if ((error.response?.status ?? 0) >= 500) {
+      reportApiFailure({
+        status: error.response?.status,
+        method: error.config?.method,
+        url: error.config?.url,
+        message: error.response?.data?.message,
+      });
     }
 
     return Promise.reject(customError);

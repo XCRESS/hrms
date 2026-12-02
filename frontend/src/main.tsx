@@ -1,7 +1,7 @@
 import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { BrowserRouter, Routes, Route } from "react-router";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
 import Login from "./components/login-form";
@@ -15,7 +15,11 @@ import { Toaster } from './components/ui/toast';
 import { ConfirmProvider } from './components/ui/confirm-dialog';
 import ErrorBoundary from './components/ErrorBoundary';
 import RequireRole from './components/auth/RequireRole';
+import SettingsRoute from './components/auth/SettingsRoute';
 import { registerServiceWorker } from './services/pushClient';
+import { initMonitoring } from './lib/monitoring';
+
+initMonitoring();
 
 // Lazy load heavy components
 const LandingPage = lazy(() => import('./components/landingPage/LandingPage'));
@@ -37,8 +41,6 @@ const MyRequests = lazy(() => import('./components/employee/MyRequests'));
 const DocumentsPage = lazy(() => import('./components/employee/DocumentsPage'));
 const AdminRequestsPage = lazy(() => import('./components/hr/AdminRequestsPage'));
 const PoliciesPage = lazy(() => import('./components/hr/PoliciesPage'));
-const SettingsPage = lazy(() => import('./components/hr/SettingsPage'));
-const AppearancePage = lazy(() => import('./components/employee/AppearancePage'));
 const AssistantPage = lazy(() => import('./components/assistant/AssistantPage'));
 const MyExpenses = lazy(() => import('./components/employee/MyExpenses'));
 const ExpenseManagement = lazy(() => import('./components/hr/ExpenseManagement'));
@@ -125,8 +127,8 @@ createRoot(document.getElementById('root') as HTMLElement).render(
                                             <Route path="/holidays" element={<HolidayManagementPage />} />
                                             <Route path="/announcements" element={<AnnouncementsPage />} />
                                             <Route path="/policies" element={<PoliciesPage />} />
-                                            <Route path="/settings" element={<RequireRole roles={HR_ONLY}><SettingsPage /></RequireRole>} />
-                                            <Route path="/appearance" element={<AppearancePage />} />
+                                            <Route path="/settings" element={<SettingsRoute />} />
+                                            <Route path="/appearance" element={<Navigate to="/settings" replace />} />
                                             <Route path="/attendance/my" element={<MyAttendance />} />
 
                                             {/* Mixed access: the index/generate views are HR-only,
