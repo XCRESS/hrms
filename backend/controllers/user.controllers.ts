@@ -65,7 +65,7 @@ export const register = asyncHandler(async (req: IAuthRequest, res: Response) =>
 });
 
 export const login = asyncHandler(async (req: IAuthRequest, res: Response) => {
-  const { email, password } = req.body as LoginInput;
+  const { email, password, deviceId } = req.body as LoginInput;
 
   const user = await User.findOne({ email });
   if (!user) {
@@ -88,7 +88,7 @@ export const login = asyncHandler(async (req: IAuthRequest, res: Response) => {
     throw new ValidationError('Invalid credentials');
   }
 
-  const sessionId = await startSession(user._id, req);
+  const sessionId = await startSession(user._id, req, deviceId);
   const token = generateTokenFromUser({ ...user.toObject(), sessionId }, SESSION_TTL_SECONDS);
 
   res.json({ success: true, message: 'Login successful', token });

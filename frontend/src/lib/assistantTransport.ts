@@ -11,11 +11,11 @@ const authFetch: typeof fetch = async (input, init) => {
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
   const response = await fetch(input, { ...init, headers, credentials: 'include' });
-  adoptRefreshedToken(response.headers);
+  adoptRefreshedToken(response.headers, token);
 
   if (!response.ok) {
     const body = (await response.clone().json().catch(() => undefined)) as { message?: string; code?: string } | undefined;
-    const authMessage = handleAuthFailure(response.status, body);
+    const authMessage = handleAuthFailure(response.status, body, token);
     throw new Error(authMessage ?? body?.message ?? `HR Buddy request failed (${response.status})`);
   }
   return response;

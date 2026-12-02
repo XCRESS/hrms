@@ -44,13 +44,23 @@ const EXPECTED_VALIDATION_MESSAGES = [
   'No check-in record found for today',
 ] as const;
 
+/** The bearer token a request actually went out with, or null. */
+export const tokenSentWith = (authorization: unknown): string | null =>
+  typeof authorization === 'string' && authorization.startsWith('Bearer ') ? authorization.slice(7) : null;
+
+/**
+ * A response only speaks for the token its request carried. Requests still in flight across a
+ * logout/login (or from another tab, which shares localStorage) must not touch the current session.
+ */
+const isForCurrentToken = (sentWith: string | null): boolean => !!sentWith && sentWith === tokenStorage.get();
+
 /** The backend re-issues the token when role, name or employee link changed since login. */
-export const adoptRefreshedToken = (headers: unknown): void => {
+export const adoptRefreshedToken = (headers: unknown, sentWith: string | null): void => {
   const token =
     headers instanceof Headers
       ? headers.get('x-refreshed-token')
       : (headers as Record<string, unknown> | undefined)?.['x-refreshed-token'];
-  if (typeof token !== 'string' || !token) return;
+  if (typeof token !== 'string' || !token || !isForCurrentToken(sentWith)) return;
   tokenStorage.set(token);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('tokenRefreshed', { detail: { token } }));
@@ -58,8 +68,13 @@ export const adoptRefreshedToken = (headers: unknown): void => {
 };
 
 /** Ends the session on 401, and on 403 only for SESSION_REVOKED; a plain role mismatch must not log the user out. */
-export const handleAuthFailure = (status: number | undefined, body: { message?: string; code?: string } | undefined): string | null => {
+export const handleAuthFailure = (
+  status: number | undefined,
+  body: { message?: string; code?: string } | undefined,
+  sentWith: string | null
+): string | null => {
   const redirect = (reason: string) => {
+    if (!isForCurrentToken(sentWith)) return;
     reportSignOut('server', { reason, status, code: body?.code, message: body?.message });
     tokenStorage.remove();
     if (typeof window !== 'undefined' && !window.location.pathname.includes('/auth/')) {
@@ -80,11 +95,20 @@ export const handleAuthFailure = (status: number | undefined, body: { message?: 
 // Response interceptor - Handle token refresh and errors
 axiosInstance.interceptors.response.use(
   (response) => {
-    adoptRefreshedToken(response.headers);
+    adoptRefreshedToken(response.headers, tokenSentWith(response.config.headers?.Authorization));
     return response;
   },
   (error: AxiosError<ApiResponse>) => {
-    adoptRefreshedToken(error.response?.headers);
+    const sentWith = tokenSentWith(error.config?.headers?.Authorization);
+    adoptRefreshedToken(error.response?.headers, sentWith);
+
+    // Rejected for a token we no longer hold (re-login, refresh, another tab): replay once with the current one.
+    const status = error.response?.status;
+    const config = error.config as (InternalAxiosRequestConfig & { _authRetried?: boolean }) | undefined;
+    if ((status === 401 || status === 403) && config && !config._authRetried && tokenStorage.get() && !isForCurrentToken(sentWith)) {
+      config._authRetried = true;
+      return axiosInstance(config);
+    }
 
     // A real Error so callers' `err instanceof Error ? err.message : fallback` shows the server's message.
     const customError: ApiError & Error = Object.assign(new Error('An error occurred'), {
@@ -94,7 +118,7 @@ axiosInstance.interceptors.response.use(
       data: error.response?.data,
     });
 
-    const authMessage = handleAuthFailure(error.response?.status, error.response?.data as { message?: string; code?: string } | undefined);
+    const authMessage = handleAuthFailure(status, error.response?.data as { message?: string; code?: string } | undefined, sentWith);
     if (authMessage) {
       customError.message = authMessage;
     }

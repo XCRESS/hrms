@@ -17,6 +17,7 @@ import {
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Password is required'),
+  deviceId: z.uuid().optional(),
 });
 
 // Register schema

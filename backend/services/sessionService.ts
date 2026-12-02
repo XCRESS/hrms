@@ -14,9 +14,16 @@ const deviceFields = (req: Request) => ({
   lastSeenAt: new Date(),
 });
 
-export async function startSession(userId: mongoose.Types.ObjectId | string, req: Request): Promise<string> {
+/** Signing in again from the same browser replaces its previous session instead of piling up rows. */
+export async function startSession(
+  userId: mongoose.Types.ObjectId | string,
+  req: Request,
+  deviceId?: string
+): Promise<string> {
+  if (deviceId) await revokeSessions({ user: userId, deviceId });
   const session = await Session.create({
     user: userId,
+    deviceId,
     ...deviceFields(req),
     expiresAt: new Date(Date.now() + SESSION_TTL_SECONDS * 1000),
   });
@@ -29,15 +36,15 @@ export async function adoptLegacyToken(
   token: string,
   exp: number | undefined,
   req: Request
-): Promise<Pick<ISession, '_id' | 'expiresAt'>> {
+): Promise<Pick<ISession, '_id' | 'expiresAt' | 'revokedAt'>> {
   const legacyKey = createHash('sha256').update(token).digest('hex');
   const expiresAt = new Date((exp ?? Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS) * 1000);
   const upsert = () =>
     Session.findOneAndUpdate(
       { legacyKey },
       { $setOnInsert: { user: userId, legacyKey, expiresAt, ...deviceFields(req) } },
-      { upsert: true, new: true, projection: { _id: 1, expiresAt: 1 } }
-    ).lean<Pick<ISession, '_id' | 'expiresAt'>>();
+      { upsert: true, new: true, projection: { _id: 1, expiresAt: 1, revokedAt: 1 } }
+    ).lean<Pick<ISession, '_id' | 'expiresAt' | 'revokedAt'>>();
   try {
     return (await upsert())!;
   } catch (err) {
@@ -55,3 +62,6 @@ export function touchSession(session: Pick<ISession, '_id' | 'lastSeenAt'>, req:
 }
 
 export const endAllSessions = (userId: mongoose.Types.ObjectId | string) => Session.deleteMany({ user: userId });
+
+export const revokeSessions = (filter: Record<string, unknown>) =>
+  Session.updateMany({ ...filter, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } });

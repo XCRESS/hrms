@@ -3,6 +3,7 @@ import axiosInstance from '@/lib/axios';
 import { queryKeys } from '@/lib/queryKeys';
 import { API_ENDPOINTS } from '@/lib/apiEndpoints';
 import { tokenStorage } from '@/lib/tokenStorage';
+import { getDeviceId } from '@/lib/session';
 import type {
   ApiResponse,
   User,
@@ -111,7 +112,7 @@ export const useLogin = () => {
       // Backend returns: { success: true, message: '...', token: '...' }
       const { data } = await axiosInstance.post<{ success: boolean; message: string; token: string }>(
         API_ENDPOINTS.AUTH.LOGIN,
-        credentials
+        { ...credentials, deviceId: getDeviceId() }
       );
       // Return token directly since backend puts it at top level
       return { token: data.token };

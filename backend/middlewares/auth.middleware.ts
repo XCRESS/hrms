@@ -111,7 +111,7 @@ export function authMiddleware(allowedRoles: UserRole[] = []) {
       const [account, trackedSession] = await Promise.all([
         User.findById(userId).select('isActive role name email employee employeeId tokenVersion requireSession').lean(),
         decoded.sid
-          ? Session.findOne({ _id: decoded.sid, user: userId }).select('_id lastSeenAt expiresAt').lean()
+          ? Session.findOne({ _id: decoded.sid, user: userId }).select('_id lastSeenAt expiresAt revokedAt').lean()
           : null,
       ]);
       if (!account || !account.isActive) {
@@ -123,14 +123,14 @@ export function authMiddleware(allowedRoles: UserRole[] = []) {
         throw new AuthenticationError('Your password was changed. Please sign in again.');
       }
 
-      if (decoded.sid && !trackedSession) {
+      if ((decoded.sid && !trackedSession) || (!decoded.sid && account.requireSession)) {
         throw new AuthenticationError('This device was signed out. Please sign in again.');
       }
-      if (!decoded.sid && account.requireSession) {
+      const session = trackedSession ?? (await adoptLegacyToken(String(userId), token, decoded.exp, req));
+      if (session.revokedAt) {
         throw new AuthenticationError('This device was signed out. Please sign in again.');
       }
       if (trackedSession) touchSession(trackedSession, req);
-      const session = trackedSession ?? (await adoptLegacyToken(String(userId), token, decoded.exp, req));
       const sessionId = session._id.toString();
 
       const linkedEmployee = await findLinkedEmployee(account);
