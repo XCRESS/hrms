@@ -81,8 +81,18 @@ export function reportSignOut(source: 'client_guard' | 'server', details: Record
 const routePattern = (url: string | undefined): string =>
   (url ?? 'unknown').split('?')[0].replace(/\/[0-9a-f]{24}(?=\/|$)/gi, '/:id').replace(/\/\d+(?=\/|$)/g, '/:n');
 
+// The browser cancels in-flight requests when the page navigates away (e.g. the sign-out redirect); those aren't failures.
+let pageUnloading = false;
+if (typeof window !== 'undefined') {
+  const markUnloading = () => {
+    pageUnloading = true;
+  };
+  window.addEventListener('beforeunload', markUnloading);
+  window.addEventListener('pagehide', markUnloading);
+}
+
 export function reportApiFailure(info: { status?: number; method?: string; url?: string; message?: string; network?: boolean }): void {
-  if (!dsn) return;
+  if (!dsn || (info.network && pageUnloading)) return;
   const route = routePattern(info.url);
   const label = info.network ? 'network error' : String(info.status);
   Sentry.captureMessage(`API ${label}: ${info.method?.toUpperCase() ?? ''} ${route}`, {

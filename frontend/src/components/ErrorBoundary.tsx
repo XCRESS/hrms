@@ -1,6 +1,7 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home, ChevronDown } from 'lucide-react';
 import { captureException } from '@/lib/monitoring';
+import { isReloadingForNewBuild } from '@/lib/staleBuild';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -78,6 +79,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     this.setState({ error, errorInfo });
 
+    if (isReloadingForNewBuild()) return;
     captureException(error, { componentStack: errorInfo.componentStack });
     console.error('React Error Boundary caught an error:', error);
     console.error('Component Stack:', errorInfo.componentStack);
@@ -99,6 +101,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     if (!this.state.hasError) {
       return this.props.children;
     }
+    if (isReloadingForNewBuild()) return null;
 
     const isDev = import.meta.env.DEV;
     // Only offer "Try again" when a parent passed a way to actually reset the

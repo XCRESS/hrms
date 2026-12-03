@@ -1,6 +1,12 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { ApiError } from '@/types';
 
+/** Real 5xx only. A request with no response (offline, timeout, cancelled by navigation) is also stamped 500 by lib/axios, and must not replace the app with the crash screen. */
+const isServerFailure = (error: unknown): boolean => {
+  const apiError = error as ApiError;
+  return (apiError?.status ?? 0) >= 500 && !apiError?.isServerUnavailable;
+};
+
 // Create React Query client with optimal configuration
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -43,10 +49,7 @@ export const queryClient = new QueryClient({
       // Client errors (400s) should be handled locally in components
       // (v5 renamed this from `useErrorBoundary`; under the old name the option
       // was silently ignored, so 500s never reached the boundary.)
-      throwOnError: (error) => {
-        const apiError = error as unknown as ApiError;
-        return (apiError?.status ?? 0) >= 500;
-      },
+      throwOnError: isServerFailure,
     },
     mutations: {
       // Retry mutations once on network error
@@ -57,10 +60,7 @@ export const queryClient = new QueryClient({
       },
 
       // Throw server errors to error boundary (see note on queries above)
-      throwOnError: (error) => {
-        const apiError = error as unknown as ApiError;
-        return (apiError?.status ?? 0) >= 500;
-      },
+      throwOnError: isServerFailure,
     },
   },
 });

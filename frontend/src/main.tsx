@@ -18,8 +18,10 @@ import RequireRole from './components/auth/RequireRole';
 import SettingsRoute from './components/auth/SettingsRoute';
 import { registerServiceWorker } from './services/pushClient';
 import { initMonitoring, SentryRoutes } from './lib/monitoring';
+import { reloadOnStaleBuild } from './lib/staleBuild';
 
 initMonitoring();
+reloadOnStaleBuild();
 
 // Lazy load heavy components
 const LandingPage = lazy(() => import('./components/landingPage/LandingPage'));
