@@ -80,7 +80,7 @@ const Navigation: React.FC<NavigationProps> = ({ onScrollToSection }) => {
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.6, ease: "easeOut" }}
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled
+            className={`fixed top-0 left-0 right-0 z-50 pt-[env(safe-area-inset-top)] transition-all duration-300 ${isScrolled
                 ? 'bg-black/15 backdrop-blur-md backdrop-saturate-150 border-b-2 border-gray-200/50 shadow-lg'
                 : 'bg-transparent'
                 }`}

@@ -17,7 +17,7 @@ export default function AssistantPage() {
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <div className="flex h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom))] min-h-0 bg-background md:h-dvh">
+      <div className="flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 bg-background md:h-dvh">
         <aside className="hidden w-64 shrink-0 flex-col border-r border-border p-3 md:flex" aria-label="HR Buddy conversations">
           <p className="mb-2 flex items-center gap-2 px-3 text-sm font-semibold">
             <Mascot className="size-7" />

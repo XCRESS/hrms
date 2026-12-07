@@ -14,13 +14,15 @@ const deviceFields = (req: Request) => ({
   lastSeenAt: new Date(),
 });
 
-/** Signing in again from the same browser replaces its previous session instead of piling up rows. */
+/**
+ * Never revokes the browser's earlier sessions: tabs share one token, so two logins close together would
+ * revoke each other and leave a dead token in storage. Same-browser rows are merged by deviceId instead.
+ */
 export async function startSession(
   userId: mongoose.Types.ObjectId | string,
   req: Request,
   deviceId?: string
 ): Promise<string> {
-  if (deviceId) await revokeSessions({ user: userId, deviceId });
   const session = await Session.create({
     user: userId,
     deviceId,
@@ -65,3 +67,13 @@ export const endAllSessions = (userId: mongoose.Types.ObjectId | string) => Sess
 
 export const revokeSessions = (filter: Record<string, unknown>) =>
   Session.updateMany({ ...filter, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } });
+
+/** Every session of the browser that owns `sessionId`: its siblings share the browser's deviceId. */
+export async function browserScope(
+  userId: mongoose.Types.ObjectId | string,
+  sessionId: string
+): Promise<Record<string, unknown> | null> {
+  const session = await Session.findOne({ _id: sessionId, user: userId }).select('deviceId').lean();
+  if (!session) return null;
+  return session.deviceId ? { user: userId, deviceId: session.deviceId } : { _id: session._id, user: userId };
+}

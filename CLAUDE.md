@@ -36,7 +36,7 @@ netstat -ano | findstr :4000 && taskkill //F //PID <pid>
 
 - **Open — raise at session start:** S3 documents are public URLs.
 - Change a password only via `setPassword` (`utils/password.ts`) — it bumps `tokenVersion`, which revokes existing JWTs.
-- **Sessions**: every login creates a `Session` row and the JWT carries its id (`sid`); deleting the row signs that device out (Settings → Devices). Any reissued token must keep `sid` and must not outlive its session's `expiresAt`.
+- **Sessions**: every login creates a `Session` row and the JWT carries its id (`sid`); setting `revokedAt` signs it out (Settings → Devices). Any reissued token must keep `sid` and must not outlive its session's `expiresAt`. Rows from one browser share a `deviceId` and are listed/revoked together — **never revoke at login**: tabs share one token, so concurrent logins would revoke each other.
 - Roles: `admin`, `hr`, `employee`.
 - **JWT** in `localStorage` via `frontend/src/lib/tokenStorage.ts`. Deliberately
   not httpOnly — tokens are pulled out for CLI/script testing.

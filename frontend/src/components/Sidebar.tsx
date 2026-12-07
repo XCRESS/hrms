@@ -252,7 +252,10 @@ export default function AppLayout() {
     <div
       data-app-shell=""
       className={cn(
-        "mx-auto flex w-full flex-1 flex-col overflow-hidden bg-gray-100 md:flex-row dark:bg-neutral-800",
+        "mx-auto flex w-full flex-1 flex-col overflow-hidden bg-background md:flex-row md:bg-gray-100 md:dark:bg-neutral-800",
+        // The installed PWA draws under the status bar (viewport-fit=cover); padding this non-scrolling shell
+        // moves the scroll area, and the sticky toolbars inside it, below the notch.
+        "pt-[env(safe-area-inset-top)]",
         // Rounded corners and a border only from md up. On mobile the fixed
         // bottom nav is clipped by this container's overflow-hidden, so the
         // rounding cut its corners and the border left a visible gutter down
