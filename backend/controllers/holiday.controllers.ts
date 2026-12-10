@@ -2,6 +2,7 @@ import type { HolidayInput, UpdateHolidayInput } from '../validators/hr.schemas.
 import { asyncHandler } from '../utils/asyncHandler.js';
 import type { Request, Response } from 'express';
 import Holiday from '../models/Holiday.model.js';
+import { clearHolidayCache } from '../services/workCalendar.js';
 import NotificationService from '../services/notificationService.js';
 import { parseISTDateString, toIST } from '../utils/timezone.js';
 import type { IHoliday } from '../types/index.js';
@@ -105,6 +106,7 @@ export const createHoliday = asyncHandler(async (req: Request, res: Response) =>
     description: description ?? undefined
   });
 
+  clearHolidayCache();
   announceHoliday(holidayName, holidayDate);
 
   res.status(201).json({
@@ -177,6 +179,7 @@ export const updateHoliday = asyncHandler(async (req: Request, res: Response) =>
   }
 
   const updatedHoliday = await Holiday.findByIdAndUpdate(holidayId, updatePayload, { new: true, runValidators: true });
+  clearHolidayCache();
 
   if (!updatedHoliday) {
     res.status(404).json({ success: false, message: 'Holiday not found after update' });
@@ -197,6 +200,7 @@ export const updateHoliday = asyncHandler(async (req: Request, res: Response) =>
 export const deleteHoliday = asyncHandler(async (req: Request, res: Response) => {
   const holidayId = req.params.id;
   const holiday = await Holiday.findByIdAndDelete(holidayId);
+  clearHolidayCache();
 
   if (!holiday) {
     res.status(404).json({ success: false, message: 'Holiday not found' });

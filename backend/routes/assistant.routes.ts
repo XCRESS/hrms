@@ -15,6 +15,8 @@ import { chat } from '../controllers/assistantChat.controllers.js';
 import { sendAssistantEmail } from '../controllers/assistantEmail.controllers.js';
 import { downloadAssistantFile, exportTable, handleAssistantUpload, uploadAssistantFile } from '../controllers/assistantFile.controllers.js';
 import { assistantLimiter } from '../middlewares/rateLimit.middleware.js';
+import { sendAssistantWhatsApp } from '../controllers/whatsapp.controllers.js';
+import { sendAssistantWhatsAppSchema } from '../validators/whatsapp.schemas.js';
 import {
   chatRequestSchema,
   exportTableSchema,
@@ -31,6 +33,7 @@ const threadParams = validateParams(threadIdParamsSchema);
 
 router.post('/chat', staff, assistantLimiter, validateBody(chatRequestSchema), chat);
 router.post('/email', authMiddleware(['admin', 'hr']), validateBody(sendAssistantEmailSchema), sendAssistantEmail);
+router.post('/whatsapp', staff, validateBody(sendAssistantWhatsAppSchema), sendAssistantWhatsApp);
 router.post('/files', staff, assistantLimiter, handleAssistantUpload, uploadAssistantFile);
 router.get('/files/:id', staff, threadParams, downloadAssistantFile);
 router.post('/export', staff, validateBody(exportTableSchema), exportTable);

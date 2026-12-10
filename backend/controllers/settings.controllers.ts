@@ -164,7 +164,7 @@ export const deleteDepartmentSettings = asyncHandler(async (req: IAuthRequest, r
 export const getEffectiveSettings = asyncHandler(async (req: IAuthRequest, res: Response) => {
   const { department } = getValidatedQuery<GetEffectiveSettingsQuery>(req);
 
-  const effectiveSettings = await Settings.getEffectiveSettings(department);
+  const effectiveSettings = await settingsService.getEffectiveSettings(department ?? null);
 
   // Employees only need the operational rules that drive check-in/check-out.
   // The full document carries notifications.hrEmails and the report config,

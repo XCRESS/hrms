@@ -7,7 +7,7 @@ import Leave from '../models/Leave.model.js';
 import WFHRequest from '../models/WFHRequest.model.js';
 import RegularizationRequest from '../models/Regularization.model.js';
 import Expense from '../models/Expense.model.js';
-import Settings, { type IAttendanceNudgeConfig } from '../models/Settings.model.js';
+import type { IAttendanceNudgeConfig } from '../models/Settings.model.js';
 import settingsService from './settings/SettingsService.js';
 import NotificationService from './notificationService.js';
 import { getHolidayMap, isWorkingDay } from './workCalendar.js';
@@ -53,7 +53,7 @@ class AttendanceNudgeService {
     if (this.running) return;
     this.running = true;
     try {
-      const settings = await Settings.getGlobalSettings();
+      const settings = await settingsService.getGlobalSettings();
       const nudges = settings.notifications.attendanceNudges;
       if (!nudges || !Object.values(nudges).some((n) => n?.enabled)) return;
 

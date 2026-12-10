@@ -27,6 +27,7 @@ import {
 import { getISTNow, getISTDayBoundaries } from '../utils/timezone.js';
 import TaskReport from '../models/TaskReport.model.js';
 import GeofenceService, { MAX_TRUSTED_ACCURACY_METERS } from '../services/GeofenceService.js';
+import settingsService from '../services/settings/SettingsService.js';
 import { DEFAULT_GEOFENCE_RADIUS_METERS } from '../models/OfficeLocation.model.js';
 import WFHRequest from '../models/WFHRequest.model.js';
 import type { IAuthRequest } from '../types/index.js';
@@ -262,8 +263,7 @@ export const checkGeofence = asyncErrorHandler(async (req: IAuthRequest, res: Re
 
   const employeeObjId = req.user ? await getEmployeeObjectId(req.user) : null;
   const employee = employeeObjId ? await Data.getEmployeeById(employeeObjId) : null;
-  const Settings = (await import('../models/Settings.model.js')).default;
-  const effectiveSettings = (await Settings.getEffectiveSettings(employee?.department ?? null)) as EffectiveSettings;
+  const effectiveSettings = (await settingsService.getEffectiveSettings(employee?.department ?? null)) as EffectiveSettings;
   const geofenceSettings = effectiveSettings.general?.geofence;
 
   const result = await GeofenceService.isWithinGeofence(latitude, longitude, null, accuracy);
@@ -293,7 +293,12 @@ export const checkIn = asyncErrorHandler(async (req: IAuthRequest, res: Response
     throw new BusinessLogicError(ERROR_MESSAGES.NO_EMPLOYEE_PROFILE);
   }
 
-  const employee = await Data.getEmployeeById(employeeObjId);
+  const now = getISTNow();
+
+  const [employee, existingRecord] = await Promise.all([
+    Data.getEmployeeById(employeeObjId),
+    Data.findAttendanceByEmployeeAndDate(employeeObjId, now.toJSDate())
+  ]);
   if (!employee) {
     throw new NotFoundError(ERROR_MESSAGES.EMPLOYEE_NOT_FOUND);
   }
@@ -306,17 +311,13 @@ export const checkIn = asyncErrorHandler(async (req: IAuthRequest, res: Response
     });
   }
 
-  const now = getISTNow();
-
-  const existingRecord = await Data.findAttendanceByEmployeeAndDate(employeeObjId, now.toJSDate());
   if (existingRecord) {
     throw new BusinessLogicError(ERROR_MESSAGES.ALREADY_CHECKED_IN, {
       existingRecord: { id: existingRecord._id, checkIn: existingRecord.checkIn }
     });
   }
 
-  const Settings = (await import('../models/Settings.model.js')).default;
-  const effectiveSettings = (await Settings.getEffectiveSettings(employee.department)) as EffectiveSettings;
+  const effectiveSettings = (await settingsService.getEffectiveSettings(employee.department)) as EffectiveSettings;
   const locationSetting = effectiveSettings.general?.locationSetting || 'na';
   const geofenceSettings = effectiveSettings.general?.geofence;
 
@@ -420,7 +421,10 @@ export const checkOut = asyncErrorHandler(async (req: IAuthRequest, res: Respons
 
   const now = getISTNow();
 
-  const attendance = await Data.findAttendanceByEmployeeAndDate(employeeObjId, now.toJSDate());
+  const [attendance, employee] = await Promise.all([
+    Data.findAttendanceByEmployeeAndDate(employeeObjId, now.toJSDate()),
+    Data.getEmployeeById(employeeObjId)
+  ]);
 
   const eligibilityCheck = Business.validateCheckOutEligibility(attendance, tasks ? (tasks as string[]) : [], now);
   if (!eligibilityCheck.isEligible) {
@@ -430,13 +434,11 @@ export const checkOut = asyncErrorHandler(async (req: IAuthRequest, res: Respons
     });
   }
 
-  const employee = await Data.getEmployeeById(employeeObjId);
   if (!employee) {
     throw new NotFoundError(ERROR_MESSAGES.EMPLOYEE_NOT_FOUND);
   }
 
-  const Settings = (await import('../models/Settings.model.js')).default;
-  const effectiveSettings = (await Settings.getEffectiveSettings(employee.department)) as EffectiveSettings;
+  const effectiveSettings = (await settingsService.getEffectiveSettings(employee.department)) as EffectiveSettings;
   const taskReportSetting = effectiveSettings.general?.taskReportSetting || 'na';
   const locationSetting = effectiveSettings.general?.locationSetting || 'na';
   const geofenceSettings = effectiveSettings.general?.geofence;

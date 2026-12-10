@@ -30,6 +30,7 @@ export const BULK_CONFIRM_THRESHOLD = 20;
 export type DraftKind =
   | 'announcement'
   | 'email'
+  | 'whatsapp'
   | 'holiday'
   | 'taskReportCheckout'
   | 'leave'
@@ -74,6 +75,12 @@ export interface EmailFields {
   subject: string;
   body: string;
   table?: { columns: { key: string; label: string }[]; rows: Record<string, Cell>[] } | null;
+}
+export interface WhatsAppRecipient { name: string; phone: string }
+export interface WhatsAppFields {
+  to: WhatsAppRecipient[];
+  unresolved: { query: string; candidates: WhatsAppRecipient[] }[];
+  body: string;
 }
 export interface HolidayFields { title: string; date: string; type: 'public' | 'optional' | 'restricted'; isOptional: boolean; description: string }
 export interface TaskReportCheckoutFields { tasks: string[]; checkOut: boolean; date: string }

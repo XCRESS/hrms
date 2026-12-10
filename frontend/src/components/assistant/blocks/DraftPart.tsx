@@ -2,6 +2,7 @@ import { ArrowUp } from 'lucide-react';
 import type { Draft } from '../types';
 import { useDraftEntries, lastOf } from './draftEntries';
 import { AnnouncementBlock, EmailBlock } from './WritingBlock';
+import { WhatsAppBlock } from './WhatsAppBlock';
 import { FormBlock } from './FormBlock';
 import { ApprovalBlock } from './ApprovalBlock';
 import { SalaryBatchBlock } from './SalaryBatchBlock';
@@ -36,6 +37,8 @@ export function DraftPart({ draft, toolCallId }: { draft: Draft; toolName: strin
       return <AnnouncementBlock entries={entries} />;
     case 'email':
       return <EmailBlock entries={entries} />;
+    case 'whatsapp':
+      return <WhatsAppBlock entries={entries} />;
     case 'approval':
       return <ApprovalBlock key={key} entries={entries} />;
     case 'salaryBatch':

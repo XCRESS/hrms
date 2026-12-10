@@ -1,5 +1,5 @@
 import { Resend } from 'resend';
-import Settings from '../models/Settings.model.js';
+import settingsService from './settings/SettingsService.js';
 import logger from '../utils/logger.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 
@@ -42,7 +42,7 @@ interface HeadingOptions {
   lede?: string;
 }
 
-const APP_URL = process.env.APP_URL || 'https://hr.intakesense.com';
+export const APP_URL = process.env.APP_URL || 'https://hr.intakesense.com';
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype;
@@ -308,7 +308,7 @@ class EmailService {
   }
 
   async sendNotification(type: string, data: EmailData, recipients: string | string[]): Promise<EmailResult | EmailBatchResult[] | undefined> {
-    const settings = await Settings.getGlobalSettings();
+    const settings = await settingsService.getGlobalSettings();
     if (!settings.notifications.emailEnabled) {
       logger.info('Email notifications are disabled');
       return;

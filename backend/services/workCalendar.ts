@@ -57,14 +57,29 @@ export const getRules = async (department: string | null = null): Promise<WorkCa
  * Only active public holidays close the office. Optional and restricted ones
  * are an individual's choice, taken as leave.
  */
+const HOLIDAY_CACHE_TTL_MS = 10 * 60 * 1000;
+let holidayCache: { loaded: Promise<{ date: Date; name?: string }[]>; expiresAt: number } | null = null;
+
+const publicHolidays = () => {
+  if (!holidayCache || holidayCache.expiresAt <= Date.now()) {
+    const loaded = Holiday.find({ isActive: true, type: 'public' }).select('name date').lean().exec();
+    holidayCache = { loaded, expiresAt: Date.now() + HOLIDAY_CACHE_TTL_MS };
+    loaded.catch(() => {
+      if (holidayCache?.loaded === loaded) holidayCache = null;
+    });
+  }
+  return holidayCache.loaded;
+};
+
+/** Call after any Holiday write; the scheduler and requests share this process. */
+export const clearHolidayCache = (): void => {
+  holidayCache = null;
+};
+
 export const getHolidayMap = async (start: Date | DateTime, end: Date | DateTime): Promise<HolidayMap> => {
-  const holidays = await Holiday.find({
-    date: { $gte: toIST(start).startOf('day').toJSDate(), $lte: toIST(end).endOf('day').toJSDate() },
-    isActive: true,
-    type: 'public',
-  })
-    .select('name date')
-    .lean();
+  const from = toIST(start).startOf('day').toJSDate();
+  const to = toIST(end).endOf('day').toJSDate();
+  const holidays = (await publicHolidays()).filter((h) => h.date >= from && h.date <= to);
   return new Map(holidays.map((h) => [getISTDateString(h.date), { name: h.name }]));
 };
 

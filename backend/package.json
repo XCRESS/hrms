@@ -16,9 +16,9 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "_engines_note": "Floor is 22.12.0 rather than openai's 22.0.0 so a single Node install can build both workspaces; the frontend needs 22.13.0 for ESLint 10. Keep in sync with /.nvmrc.",
+  "_engines_note": "Keep in sync with /.nvmrc and frontend/package.json. Railway's Railpack reads this to pick the Node version.",
   "engines": {
-    "node": ">=22.12.0",
+    "node": "26.x",
     "pnpm": ">=10.0.0"
   },
   "packageManager": "pnpm@10.30.3",

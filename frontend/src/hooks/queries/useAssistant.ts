@@ -110,6 +110,17 @@ export const useSendAssistantEmail = () =>
     },
   });
 
+export const useSendAssistantWhatsApp = () =>
+  useMutation({
+    mutationFn: async (input: { to: string[]; body: string }) => {
+      const { data } = await axiosInstance.post<ApiResponse<{ sent: string[]; failed: { phone: string; message: string }[] }>>(
+        API_ENDPOINTS.ASSISTANT.WHATSAPP,
+        input
+      );
+      return data.data ?? { sent: [], failed: [] };
+    },
+  });
+
 export interface AssistantFileSummary {
   id: string;
   name: string;

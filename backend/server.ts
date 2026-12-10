@@ -64,8 +64,14 @@ app.use(cors({
     }
   },
   credentials: true,
-  exposedHeaders: [REFRESHED_TOKEN_HEADER]
+  exposedHeaders: [REFRESHED_TOKEN_HEADER],
+  // The bearer header makes every API call preflighted; Chromium caps this at 2h.
+  maxAge: 7200
 }));
+
+// Mounted before the rate limiter and express.json(): WAHA bursts from one IP, and the HMAC needs the raw body.
+import whatsappRoutes from "./routes/whatsapp.routes.js";
+app.use("/api/whatsapp", whatsappRoutes);
 
 app.use(generalLimiter);
 

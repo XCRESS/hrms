@@ -9,6 +9,8 @@ if (process.env.SENTRY_DSN) {
     release: process.env.RAILWAY_GIT_COMMIT_SHA,
     initialScope: { tags: { service: 'backend' } },
     tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
+    // A bare method means no route matched: scanners probing /.env and /phpinfo.php.
+    ignoreTransactions: [/^[A-Z]+$/],
     // Info logs are per-request noise and can carry names/emails; warnings include the auth denials worth seeing.
     integrations: [Sentry.pinoIntegration({ log: { levels: ['warn', 'error', 'fatal'] } })],
     // v11 collects bodies, headers, DB params and stack locals by default; this is HR and salary data.

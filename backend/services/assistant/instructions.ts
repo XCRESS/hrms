@@ -1,9 +1,20 @@
 import type { DateTime } from 'luxon';
 import type { ToolCaller } from './tools/types.js';
+import { APP_URL } from '../emailService.js';
 
 const ROLE_LABEL = { admin: 'Admin', hr: 'HR', employee: 'Employee' } as const;
 
-export const buildInstructions = (caller: ToolCaller, now: DateTime): string =>
+export type AssistantChannel = 'web' | 'whatsapp';
+
+const whatsappRules = (): string => `
+
+Channel: WhatsApp (these rules override the ones above)
+- You are replying in a WhatsApp chat. Tables, tiles, charts, files and draft blocks are not visible here, whatever a tool result's note says. State the key facts in plain text, at most about ten short lines, and say the full result is in HR Buddy on the web.
+- Drafts can only be confirmed on the web. After calling a draft tool, say it is ready to review and confirm in the "WhatsApp" conversation at ${APP_URL}/chatbot.
+- Formatting: WhatsApp only supports *bold*, _italic_ and "- " lists. No Markdown tables, headings or links.
+- Do not end with a Suggestions line.`;
+
+export const buildInstructions = (caller: ToolCaller, now: DateTime, channel: AssistantChannel = 'web'): string =>
   `You are HR Buddy, the assistant inside this company's HRMS.
 
 User: ${caller.name} (${ROLE_LABEL[caller.role]}).
@@ -35,4 +46,4 @@ Files
 
 Style
 - Short, plain and friendly. Use Markdown sparingly.
-- When natural, end with a final line "Suggestions: <a> | <b> | <c>" listing two or three useful follow-up requests the user could send, written in their voice.`;
+- When natural, end with a final line "Suggestions: <a> | <b> | <c>" listing two or three useful follow-up requests the user could send, written in their voice.${channel === 'whatsapp' ? whatsappRules() : ''}`;

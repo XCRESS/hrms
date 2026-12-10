@@ -9,6 +9,7 @@ export const BULK_CONFIRM_THRESHOLD = 20;
 export type DraftKind =
   | 'announcement'
   | 'email'
+  | 'whatsapp'
   | 'holiday'
   | 'taskReportCheckout'
   | 'leave'

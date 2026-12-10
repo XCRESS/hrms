@@ -263,6 +263,7 @@ export const API_ENDPOINTS = {
     TITLE: (id: string) => `/assistant/threads/${id}/title`,
     RECEIPTS: (id: string) => `/assistant/threads/${id}/receipts`,
     EMAIL: '/assistant/email',
+    WHATSAPP: '/assistant/whatsapp',
     FILES: '/assistant/files',
     FILE: (id: string) => `/assistant/files/${id}`,
     EXPORT: '/assistant/export',

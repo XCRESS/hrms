@@ -108,11 +108,13 @@ export function authMiddleware(allowedRoles: UserRole[] = []) {
         throw new AuthenticationError('Invalid token payload: missing user ID');
       }
 
-      const [account, trackedSession] = await Promise.all([
+      const claimedEmployeeId = decoded.employee && mongoose.isValidObjectId(decoded.employee) ? decoded.employee : null;
+      const [account, trackedSession, claimedEmployee] = await Promise.all([
         User.findById(userId).select('isActive role name email employee employeeId tokenVersion requireSession').lean(),
         decoded.sid
           ? Session.findOne({ _id: decoded.sid, user: userId }).select('_id lastSeenAt expiresAt revokedAt').lean()
           : null,
+        claimedEmployeeId ? findLinkedEmployee({ employee: claimedEmployeeId }) : null,
       ]);
       if (!account || !account.isActive) {
         throw new AuthenticationError('Access Denied: User not found or inactive');
@@ -133,7 +135,11 @@ export function authMiddleware(allowedRoles: UserRole[] = []) {
       if (trackedSession) touchSession(trackedSession, req);
       const sessionId = session._id.toString();
 
-      const linkedEmployee = await findLinkedEmployee(account);
+      // The token's claim only saves a round trip; the User row decides the link.
+      const linkedEmployee =
+        claimedEmployee && account.employee && String(account.employee) === String(claimedEmployee._id)
+          ? claimedEmployee
+          : await findLinkedEmployee(account);
 
       // 4. Identity comes from the DB, not the token, so role changes, renames and
       // unlinks apply without re-login.

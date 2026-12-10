@@ -21,36 +21,41 @@ export const getAdminDashboardSummary = asyncHandler(async (req: IAuthRequest, r
   const today = getISTNow();
   const { startOfDay: startOfToday, endOfDay: endOfToday } = getISTDayBoundaries();
 
-  const allEmployees = await Employee.find({ isActive: true })
-    .select('_id firstName lastName employeeId department')
-    .lean();
-
-  const attendanceRecords = await Attendance.find({
-    date: { $gte: startOfToday.toJSDate(), $lte: endOfToday.toJSDate() }
-  }).populate('employee', 'firstName lastName employeeId');
-
-  const approvedLeaves = await Leave.find({
-    status: 'approved',
-    startDate: { $lte: endOfToday.toJSDate() },
-    endDate: { $gte: startOfToday.toJSDate() }
-  });
-
-  const [pendingLeaves, pendingHelp, pendingRegularizations, pendingExpenses, upcomingHolidays] = await Promise.all([
+  const [
+    allEmployees,
+    attendanceRecords,
+    approvedLeaves,
+    pendingLeaves,
+    pendingHelp,
+    pendingRegularizations,
+    pendingExpenses,
+    upcomingHolidays,
+    holidays,
+  ] = await Promise.all([
+    Employee.find({ isActive: true }).select('_id firstName lastName employeeId department').lean(),
+    Attendance.find({ date: { $gte: startOfToday.toJSDate(), $lte: endOfToday.toJSDate() } })
+      .select('employee status checkIn')
+      .lean(),
+    Leave.find({
+      status: 'approved',
+      startDate: { $lte: endOfToday.toJSDate() },
+      endDate: { $gte: startOfToday.toJSDate() }
+    })
+      .select('employee')
+      .lean(),
     Leave.countDocuments({ status: 'pending' }),
     Help.countDocuments({ status: 'pending' }),
     RegularizationRequest.countDocuments({ status: 'pending' }),
     Expense.countDocuments({ status: 'pending' }),
-    Holiday.countDocuments({ date: { $gte: startOfToday.toJSDate() } })
+    Holiday.countDocuments({ date: { $gte: startOfToday.toJSDate() } }),
+    getHolidayMap(today, today)
   ]);
 
   const attendanceMap = new Map<string, typeof attendanceRecords[0]>();
   const leaveMap = new Set<string>();
 
   attendanceRecords.forEach(record => {
-    if (record.employee && (record.employee as { _id: unknown })._id) {
-      const empId = ((record.employee as { _id: { toString(): string } })._id).toString();
-      attendanceMap.set(empId, record);
-    }
+    if (record.employee) attendanceMap.set(record.employee.toString(), record);
   });
 
   approvedLeaves.forEach(leave => {
@@ -60,12 +65,11 @@ export const getAdminDashboardSummary = asyncHandler(async (req: IAuthRequest, r
     }
   });
 
-  const holidays = await getHolidayMap(today, today);
-  const workingDayByDepartment = new Map<string, boolean>();
-  for (const department of new Set(allEmployees.map((e) => e.department || ''))) {
-    const rules = await getRules(department || null);
-    workingDayByDepartment.set(department, classifyDay(today, rules, holidays).type === 'working');
-  }
+  const departments = [...new Set(allEmployees.map((e) => e.department || ''))];
+  const rulesByDepartment = await Promise.all(departments.map((d) => getRules(d || null)));
+  const workingDayByDepartment = new Map(
+    departments.map((d, i) => [d, classifyDay(today, rulesByDepartment[i]!, holidays).type === 'working'])
+  );
 
   let presentToday = 0;
   const presentEmployees: EmployeeSummary[] = [];

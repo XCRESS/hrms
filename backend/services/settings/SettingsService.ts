@@ -3,12 +3,14 @@
  * Provides centralized access to dynamic settings with caching
  */
 
-import Settings from '../../models/Settings.model.js';
+import Settings, { type ISettingsDoc } from '../../models/Settings.model.js';
 import { getISTNow, createISTDateTime, timeToDecimal } from '../../utils/timezone.js';
 import type { DateTime } from 'luxon';
 import logger from '../../utils/logger.js';
 
 type EffectiveSettings = Record<string, unknown>;
+
+export type GlobalSettings = Pick<ISettingsDoc, 'attendance' | 'notifications' | 'general' | 'requestRetention'>;
 
 interface AttendanceSettings {
   lateThreshold: string;
@@ -85,6 +87,11 @@ export class SettingsService {
       if (stale) return stale;
       throw error;
     }
+  }
+
+  /** Cached and shared between callers: read it, never mutate it. */
+  async getGlobalSettings(): Promise<GlobalSettings> {
+    return (await this.getEffectiveSettings(null)) as unknown as GlobalSettings;
   }
 
   /**

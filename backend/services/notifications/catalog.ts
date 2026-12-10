@@ -19,6 +19,8 @@ export interface NotificationSpec {
   /** Same tag replaces the previous notification instead of stacking. */
   tag?: (data: NotificationData) => string;
   requireInteraction?: boolean;
+  /** Also sent from HR Buddy's WhatsApp number when WHATSAPP_NOTIFICATIONS=true. Keep it to things people act on: each send adds ban risk. */
+  whatsapp?: boolean;
   actions?: Array<{ action: string; title: string; url: string }>;
 }
 
@@ -58,6 +60,7 @@ export const NOTIFICATION_CATALOG = {
     emailTemplate: 'wfh_request',
     ttl: 6 * HOUR,
     urgency: 'high',
+    whatsapp: true,
     requireInteraction: true,
   },
   regularization_request: {
@@ -104,6 +107,7 @@ export const NOTIFICATION_CATALOG = {
     emailTemplate: 'leave_status_update',
     ttl: 3 * DAY,
     urgency: 'normal',
+    whatsapp: true,
   },
   wfh_status_update: {
     category: 'decision',
@@ -117,6 +121,7 @@ export const NOTIFICATION_CATALOG = {
     }),
     ttl: DAY,
     urgency: 'high',
+    whatsapp: true,
   },
   regularization_status_update: {
     category: 'decision',
@@ -128,6 +133,7 @@ export const NOTIFICATION_CATALOG = {
     emailTemplate: 'regularization_status_update',
     ttl: 3 * DAY,
     urgency: 'normal',
+    whatsapp: true,
   },
   expense_status_update: {
     category: 'decision',
@@ -139,6 +145,7 @@ export const NOTIFICATION_CATALOG = {
     emailTemplate: 'expense_status_update',
     ttl: 3 * DAY,
     urgency: 'normal',
+    whatsapp: true,
   },
 
   checkin_reminder: {
@@ -203,6 +210,7 @@ export const NOTIFICATION_CATALOG = {
     }),
     ttl: 7 * DAY,
     urgency: 'low',
+    whatsapp: true,
   },
 
   announcement: {
@@ -269,6 +277,21 @@ export const NOTIFICATION_CATALOG = {
     }),
     ttl: 7 * DAY,
     urgency: 'normal',
+    whatsapp: true,
+  },
+  whatsapp_session: {
+    category: 'company',
+    build: (d) => ({
+      title: 'HR Buddy WhatsApp needs attention',
+      body:
+        d.status === 'PASSKEY_CONFIRMATION_REQUIRED'
+          ? `Confirm code ${text(d.code)} on the linked phone to finish pairing.`
+          : `The WhatsApp session is ${text(d.status, 'disconnected')}. Re-link it from the WAHA dashboard.`,
+      url: '/chatbot',
+    }),
+    ttl: 6 * HOUR,
+    urgency: 'high',
+    tag: () => 'whatsapp_session',
   },
   test: {
     category: 'company',

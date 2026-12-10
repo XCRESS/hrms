@@ -37,8 +37,6 @@ export function initMonitoring(): void {
         createRoutesFromChildren,
         matchRoutes,
       }),
-      // Recorded only around an error; every text node, input and image is masked.
-      Sentry.replayIntegration({ maskAllText: true, maskAllInputs: true, blockAllMedia: true }),
     ],
     tracesSampleRate: isProduction ? 0.1 : 1.0,
     tracePropagationTargets: [new RegExp(`^${escapeRegExp(apiUrl)}`)],
@@ -61,6 +59,19 @@ export function initMonitoring(): void {
       return event;
     },
   });
+  if (document.readyState === 'complete') void addReplay();
+  else window.addEventListener('load', () => void addReplay(), { once: true });
+}
+
+/** Replay's recorder is ~100 kB gzipped; fetched from Sentry's CDN after load so it stays off the first paint. */
+async function addReplay(): Promise<void> {
+  try {
+    const replayIntegration = await Sentry.lazyLoadIntegration('replayIntegration');
+    // Recorded only around an error; every text node, input and image is masked.
+    Sentry.addIntegration(replayIntegration({ maskAllText: true, maskAllInputs: true, blockAllMedia: true }));
+  } catch {
+    // Blocked by an ad blocker or offline: errors still report, just without a replay.
+  }
 }
 
 const reportedSignOuts = new Set<string>();
@@ -83,16 +94,26 @@ const routePattern = (url: string | undefined): string =>
 
 // The browser cancels in-flight requests when the page navigates away (e.g. the sign-out redirect); those aren't failures.
 let pageUnloading = false;
+const RESUME_GRACE_MS = 15_000;
+let resumedAt = 0;
 if (typeof window !== 'undefined') {
   const markUnloading = () => {
     pageUnloading = true;
   };
+  const markResumed = () => {
+    if (document.visibilityState === 'visible') resumedAt = Date.now();
+  };
   window.addEventListener('beforeunload', markUnloading);
   window.addEventListener('pagehide', markUnloading);
+  document.addEventListener('visibilitychange', markResumed);
+  window.addEventListener('online', markResumed);
 }
 
+/** A device waking from sleep refetches before its network is back; those failures are the device's, not ours. */
+const networkNotReady = () => !navigator.onLine || Date.now() - resumedAt < RESUME_GRACE_MS;
+
 export function reportApiFailure(info: { status?: number; method?: string; url?: string; message?: string; network?: boolean }): void {
-  if (!dsn || (info.network && pageUnloading)) return;
+  if (!dsn || (info.network && (pageUnloading || networkNotReady()))) return;
   const route = routePattern(info.url);
   const label = info.network ? 'network error' : String(info.status);
   Sentry.captureMessage(`API ${label}: ${info.method?.toUpperCase() ?? ''} ${route}`, {

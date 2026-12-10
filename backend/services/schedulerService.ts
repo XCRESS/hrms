@@ -1,5 +1,6 @@
 import cron from 'node-cron';
 import type { ScheduledTask } from 'node-cron';
+import * as Sentry from '@sentry/node';
 import Holiday from '../models/Holiday.model.js';
 import Employee from '../models/Employee.model.js';
 import Attendance from '../models/Attendance.model.js';
@@ -11,6 +12,21 @@ import EmailService from './emailService.js';
 import { getISTNow, toIST } from '../utils/timezone.js';
 import logger from '../utils/logger.js';
 import { getDayType } from './workCalendar.js';
+
+const TIMEZONE = 'Asia/Kolkata';
+
+/** Each run checks in to a Sentry cron monitor, so a job that stops firing raises an alert instead of going quiet. */
+const schedule = (slug: string, expression: string, job: () => Promise<void>): ScheduledTask =>
+  cron.schedule(
+    expression,
+    () =>
+      Sentry.withMonitor(
+        slug,
+        () => Sentry.startSpan({ name: `cron ${slug}`, op: 'cron', forceTransaction: true }, job),
+        { schedule: { type: 'crontab', value: expression }, timezone: TIMEZONE, checkinMargin: 2, maxRuntime: 15 }
+      ),
+    { timezone: TIMEZONE }
+  );
 
 class SchedulerService {
   private holidayReminderJob: ScheduledTask | null = null;
@@ -26,40 +42,12 @@ class SchedulerService {
 
     logger.info('Starting scheduler service...');
 
-    // Holiday reminder job - runs daily at 6 PM
-    this.holidayReminderJob = cron.schedule('0 18 * * *', async () => {
-      await this.checkHolidayReminders();
-    }, {
-      timezone: 'Asia/Kolkata'
-    });
-
-    // Employee milestone job - runs daily at 9 AM
-    this.milestoneJob = cron.schedule('0 9 * * *', async () => {
-      await this.checkEmployeeMilestones();
-    }, {
-      timezone: 'Asia/Kolkata'
-    });
-
-    // Birthday wishes job - runs daily at 8 AM
-    this.birthdayJob = cron.schedule('0 8 * * *', async () => {
-      await this.checkBirthdayWishes();
-    }, {
-      timezone: 'Asia/Kolkata'
-    });
-
-    // Regularization retention cleanup job - runs daily at 2 AM (off-peak)
-    this.regularizationCleanupJob = cron.schedule('0 2 * * *', async () => {
-      await this.cleanupOldRegularizations();
-    }, {
-      timezone: 'Asia/Kolkata'
-    });
-
-    // Every 5 min across the working day; each nudge is deduped per user per day.
-    this.attendanceNudgeJob = cron.schedule('*/5 6-23 * * *', async () => {
-      await AttendanceNudgeService.tick();
-    }, {
-      timezone: 'Asia/Kolkata'
-    });
+    this.holidayReminderJob = schedule('holiday-reminders', '0 18 * * *', () => this.checkHolidayReminders());
+    this.milestoneJob = schedule('employee-milestones', '0 9 * * *', () => this.checkEmployeeMilestones());
+    this.birthdayJob = schedule('birthday-wishes', '0 8 * * *', () => this.checkBirthdayWishes());
+    this.regularizationCleanupJob = schedule('regularization-cleanup', '0 2 * * *', () => this.cleanupOldRegularizations());
+    // Each nudge is deduped per user per day.
+    this.attendanceNudgeJob = schedule('attendance-nudges', '*/5 6-23 * * *', () => AttendanceNudgeService.tick());
 
     this.isRunning = true;
     logger.info('Scheduler service started successfully');
@@ -337,16 +325,10 @@ class SchedulerService {
       // Create cron expression: "minute hour * * *"
       const cronExpression = `${minute} ${hour} * * *`;
 
-      this.dailyHrAttendanceReportJob = cron.schedule(
-        cronExpression,
-        async () => {
-          logger.info(`[Scheduler] Running daily HR attendance report at ${sendTime} IST`);
-          await this.sendDailyHrAttendanceReport();
-        },
-        {
-          timezone: 'Asia/Kolkata'
-        }
-      );
+      this.dailyHrAttendanceReportJob = schedule('daily-hr-attendance-report', cronExpression, async () => {
+        logger.info(`[Scheduler] Running daily HR attendance report at ${sendTime} IST`);
+        await this.sendDailyHrAttendanceReport();
+      });
 
       logger.info(`[Scheduler] Daily HR attendance report scheduled at ${sendTime} IST`);
     } catch (error: any) {

@@ -6,6 +6,7 @@ export interface IAssistantThread {
   title: string;
   archived: boolean;
   headId: string | null;
+  channel: 'web' | 'whatsapp';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -16,6 +17,7 @@ const assistantThreadSchema = new Schema<IAssistantThread>(
     title: { type: String, default: '', trim: true, maxlength: 200 },
     archived: { type: Boolean, default: false },
     headId: { type: String, default: null },
+    channel: { type: String, enum: ['web', 'whatsapp'], default: 'web' },
   },
   { timestamps: true }
 );

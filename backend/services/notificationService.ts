@@ -1,9 +1,10 @@
 import mongoose from 'mongoose';
-import Settings from '../models/Settings.model.js';
+import settingsService from './settings/SettingsService.js';
 import Employee from '../models/Employee.model.js';
 import User from '../models/User.model.js';
 import Notification from '../models/Notification.model.js';
-import EmailService from './emailService.js';
+import EmailService, { APP_URL } from './emailService.js';
+import { chatIdForPhone, sendText, whatsappConfigured } from './whatsapp/client.js';
 import PushService from './pushService.js';
 import logger from '../utils/logger.js';
 import {
@@ -88,7 +89,7 @@ class NotificationService {
       const recipients = userIds.filter((id) => inboxIds.has(id.toString()));
       if (recipients.length === 0) return [];
 
-      const settings = await Settings.getGlobalSettings();
+      const settings = await settingsService.getGlobalSettings();
       if (settings.notifications.pushEnabled) {
         const badges = await this.unreadCounts(recipients);
         const delivered = await PushService.sendToUsers(recipients, (userId) => ({
@@ -100,6 +101,10 @@ class NotificationService {
           badge: badges.get(userId) ?? 0,
         }));
         options.onPushed?.(delivered);
+      }
+
+      if (spec.whatsapp && process.env.WHATSAPP_NOTIFICATIONS === 'true' && whatsappConfigured()) {
+        void this.sendWhatsApp(recipients, content);
       }
 
       return recipients;
@@ -115,7 +120,7 @@ class NotificationService {
       await this.deliver(staff.map((u) => u._id), type, data);
 
       const spec = specFor(type);
-      const settings = await Settings.getGlobalSettings();
+      const settings = await settingsService.getGlobalSettings();
       const { hrEmails, hrEmailTypes, emailEnabled } = settings.notifications;
       const toggle = HR_EMAIL_TOGGLES[type];
       const allowed = toggle ? hrEmailTypes[toggle as keyof typeof hrEmailTypes] !== false : true;
@@ -160,7 +165,7 @@ class NotificationService {
       await this.deliver(users.map((u) => u._id), type, data);
 
       const spec = specFor(type);
-      const settings = await Settings.getGlobalSettings();
+      const settings = await settingsService.getGlobalSettings();
       const emails = users.map((u) => u.email).filter((e): e is string => Boolean(e));
       if (spec.emailTemplate && settings.notifications.emailEnabled && emails.length > 0) {
         await EmailService.sendNotification(spec.emailTemplate, data, emails);
@@ -178,8 +183,23 @@ class NotificationService {
 
   async pushBlocker(): Promise<PushBlocker> {
     if (!PushService.initialized) return 'vapid-not-configured';
-    const settings = await Settings.getGlobalSettings();
+    const settings = await settingsService.getGlobalSettings();
     return settings.notifications.pushEnabled ? null : 'disabled-in-settings';
+  }
+
+  /** Not awaited by deliver(): the send queue is paced, so a batch can take a while. */
+  private async sendWhatsApp(userIds: mongoose.Types.ObjectId[], content: { title: string; body: string; url: string }): Promise<void> {
+    try {
+      const users = await User.find({ _id: { $in: userIds }, isActive: true, employee: { $ne: null } }).select('employee').lean();
+      const employees = await Employee.find({ _id: { $in: users.map((u) => u.employee) }, isActive: true }).select('phone').lean();
+      const text = `*${content.title}*\n${content.body}\n${APP_URL}${content.url}`;
+      for (const { phone } of employees) {
+        if (!phone) continue;
+        await sendText(chatIdForPhone(phone), text).catch((err: unknown) => logger.warn({ err }, 'WhatsApp notification failed'));
+      }
+    } catch (error) {
+      logger.error({ err: error }, 'WhatsApp notification delivery failed');
+    }
   }
 
   private async unreadCounts(userIds: mongoose.Types.ObjectId[]): Promise<Map<string, number>> {

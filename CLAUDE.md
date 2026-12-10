@@ -7,7 +7,7 @@ Guidance for Claude Code (claude.ai/code) when working in this repository.
 **Package manager is pnpm.** Do not use npm.
 
 ```bash
-# backend (Node 22 / Express 5 / TS, ESM)
+# backend (Node 26 / Express 5 / TS, ESM)
 pnpm dev / build / start
 pnpm type-check          # tsc --noEmit — this is the backend's "lint"
 

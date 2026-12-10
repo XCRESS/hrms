@@ -24,6 +24,8 @@ export interface ToolContext {
 export interface AssistantToolDef {
   name: string;
   roles: readonly UserRole[];
+  /** Omitted = always offered. */
+  enabled?: () => boolean;
   build: (ctx: ToolContext) => Tool;
 }
 
