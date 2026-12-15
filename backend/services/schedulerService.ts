@@ -15,18 +15,26 @@ import { getDayType } from './workCalendar.js';
 
 const TIMEZONE = 'Asia/Kolkata';
 
-/** Each run checks in to a Sentry cron monitor, so a job that stops firing raises an alert instead of going quiet. */
-const schedule = (slug: string, expression: string, job: () => Promise<void>): ScheduledTask =>
-  cron.schedule(
+/** Sentry's free plan has one cron monitor seat; check-ins from any other job are rejected. */
+const MONITORED_JOBS = new Set(['daily-hr-attendance-report']);
+
+/** A monitored job checks in to Sentry each run, so if it stops firing an alert goes out instead of it going quiet. */
+const schedule = (slug: string, expression: string, job: () => Promise<void>): ScheduledTask => {
+  const traced = () => Sentry.startSpan({ name: `cron ${slug}`, op: 'cron', forceTransaction: true }, job);
+  return cron.schedule(
     expression,
     () =>
-      Sentry.withMonitor(
-        slug,
-        () => Sentry.startSpan({ name: `cron ${slug}`, op: 'cron', forceTransaction: true }, job),
-        { schedule: { type: 'crontab', value: expression }, timezone: TIMEZONE, checkinMargin: 2, maxRuntime: 15 }
-      ),
+      MONITORED_JOBS.has(slug)
+        ? Sentry.withMonitor(slug, traced, {
+            schedule: { type: 'crontab', value: expression },
+            timezone: TIMEZONE,
+            checkinMargin: 2,
+            maxRuntime: 15,
+          })
+        : traced(),
     { timezone: TIMEZONE }
   );
+};
 
 class SchedulerService {
   private holidayReminderJob: ScheduledTask | null = null;

@@ -53,6 +53,12 @@ export const getRules = async (department: string | null = null): Promise<WorkCa
   return { workingDays: workingDays ?? [1, 2, 3, 4, 5, 6], saturdayHolidays: saturdayHolidays ?? [] };
 };
 
+/** Rules for each department, in order; '' means no department. */
+export const getRulesForDepartments = async (departments: string[]): Promise<WorkCalendarRules[]> => {
+  await settingsService.preloadDepartments(departments);
+  return Promise.all(departments.map((d) => getRules(d || null)));
+};
+
 /**
  * Only active public holidays close the office. Optional and restricted ones
  * are an individual's choice, taken as leave.

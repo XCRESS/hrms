@@ -8,7 +8,7 @@ import Expense from '../models/Expense.model.js';
 import Holiday from '../models/Holiday.model.js';
 import { getISTNow, getISTDayBoundaries } from '../utils/timezone.js';
 import AlertService from '../services/alertService.js';
-import { classifyDay, getHolidayMap, getRules } from '../services/workCalendar.js';
+import { classifyDay, getHolidayMap, getRulesForDepartments } from '../services/workCalendar.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import type { IAuthRequest } from '../types/index.js';
 
@@ -66,7 +66,7 @@ export const getAdminDashboardSummary = asyncHandler(async (req: IAuthRequest, r
   });
 
   const departments = [...new Set(allEmployees.map((e) => e.department || ''))];
-  const rulesByDepartment = await Promise.all(departments.map((d) => getRules(d || null)));
+  const rulesByDepartment = await getRulesForDepartments(departments);
   const workingDayByDepartment = new Map(
     departments.map((d, i) => [d, classifyDay(today, rulesByDepartment[i]!, holidays).type === 'working'])
   );

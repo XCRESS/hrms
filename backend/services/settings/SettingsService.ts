@@ -89,6 +89,30 @@ export class SettingsService {
     }
   }
 
+  /** Fills the cache for many departments with one query, instead of a global + department read each. */
+  async preloadDepartments(departments: string[]): Promise<void> {
+    const now = Date.now();
+    const missing = [...new Set(departments)].filter(
+      (d) => d && !((this.cacheExpiry.get(`settings:${d}`) ?? 0) > now)
+    );
+    if (!missing.length) return;
+
+    try {
+      const global = await this.getEffectiveSettings(null);
+      const overrides = await Settings.find({ scope: 'department', department: { $in: missing } });
+      const byDepartment = new Map(overrides.map((s) => [s.department, s.toObject() as unknown as EffectiveSettings]));
+      const expiresAt = Date.now() + this.defaultCacheTTL;
+      for (const department of missing) {
+        const override = byDepartment.get(department);
+        this.cache.set(`settings:${department}`, override ? Settings.mergeSettings(global, override) : global);
+        this.cacheExpiry.set(`settings:${department}`, expiresAt);
+      }
+    } catch (error) {
+      // Callers fall back to per-department reads, which serve stale settings on failure.
+      logger.warn({ err: error }, 'Batch settings preload failed');
+    }
+  }
+
   /** Cached and shared between callers: read it, never mutate it. */
   async getGlobalSettings(): Promise<GlobalSettings> {
     return (await this.getEffectiveSettings(null)) as unknown as GlobalSettings;
