@@ -118,7 +118,8 @@ export function reportApiFailure(info: { status?: number; method?: string; url?:
   const label = info.network ? 'network error' : String(info.status);
   Sentry.captureMessage(`API ${label}: ${info.method?.toUpperCase() ?? ''} ${route}`, {
     level: info.network ? 'warning' : 'error',
-    fingerprint: ['api', label, info.method ?? '', route],
+    // A dropped connection fails every in-flight request at once, so per-route grouping split one outage into a dozen issues.
+    fingerprint: info.network ? ['api', label] : ['api', label, info.method ?? '', route],
     tags: { apiStatus: label, apiRoute: route },
     extra: { message: info.message },
   });

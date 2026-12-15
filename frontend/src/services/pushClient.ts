@@ -20,10 +20,11 @@ const isStandalone = (): boolean =>
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 const pushSupported = (): boolean =>
-  'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  !!navigator.serviceWorker && 'PushManager' in window && 'Notification' in window;
 
 export function registerServiceWorker(): void {
-  if (!('serviceWorker' in navigator)) return;
+  // Firefox private windows define the property but leave it undefined.
+  if (!navigator.serviceWorker) return;
 
   navigator.serviceWorker.addEventListener('message', (event: MessageEvent<SwMessage>) => {
     window.dispatchEvent(new CustomEvent<SwMessage>(SW_MESSAGE_EVENT, { detail: event.data }));

@@ -9,6 +9,9 @@ if (process.env.SENTRY_DSN) {
     release: process.env.RAILWAY_GIT_COMMIT_SHA,
     initialScope: { tags: { service: 'backend' } },
     tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
+    // v11 streams spans by default, which silently disables ignoreTransactions; ignoreSpans can't replace it
+    // because it runs at span start, when every request is still named a bare 'GET'.
+    traceLifecycle: 'static',
     // A bare method means no route matched: scanners probing /.env and /phpinfo.php.
     ignoreTransactions: [/^[A-Z]+$/],
     // Info logs are per-request noise and can carry names/emails; warnings include the auth denials worth seeing.

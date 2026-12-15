@@ -27,3 +27,6 @@ dist-ssr
 .env
 *.tsbuildinfo
 
+.vercel
+.env*
+!.env.example
