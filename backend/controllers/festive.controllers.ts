@@ -3,7 +3,7 @@ import type { Types } from 'mongoose';
 import FestiveScore from '../models/FestiveScore.model.js';
 import Employee from '../models/Employee.model.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { AuthorizationError, ValidationError } from '../utils/errors.js';
+import { AuthorizationError } from '../utils/errors.js';
 import { formatResponse } from '../utils/response.js';
 import { getValidatedParams, getValidatedQuery } from '../middlewares/zodValidation.middleware.js';
 import { FESTIVE_GAMES } from '../services/festiveGames.js';
@@ -54,15 +54,8 @@ export const finishFestiveGame = asyncHandler(async (req: IAuthRequest, res: Res
     throw new AuthorizationError('Game token does not match this game');
   }
 
-  const gameDef = FESTIVE_GAMES[game];
-  const parsed = gameDef.resultSchema.safeParse(result);
-  if (!parsed.success) throw new ValidationError('Invalid game result');
-
   const now = new Date();
-  const elapsedMs = now.getTime() - payload.startedAt;
-  if (elapsedMs < gameDef.minDurationMs) throw new ValidationError('Finished too fast');
-
-  const score = gameDef.score(parsed.data, elapsedMs);
+  const { score, stats } = FESTIVE_GAMES[game].evaluate(result, now.getTime() - payload.startedAt);
   const key = { instanceId, game, employee: employee._id as Types.ObjectId };
 
   await FestiveScore.updateOne(
@@ -72,7 +65,7 @@ export const finishFestiveGame = asyncHandler(async (req: IAuthRequest, res: Res
   );
   const improved = await FestiveScore.updateOne(
     { ...key, bestScore: { $lt: score } },
-    { $set: { bestScore: score, bestStats: parsed.data, bestAt: now } }
+    { $set: { bestScore: score, bestStats: stats, bestAt: now } }
   );
 
   const best = await FestiveScore.findOne(key, { bestScore: 1, bestAt: 1 }).lean();

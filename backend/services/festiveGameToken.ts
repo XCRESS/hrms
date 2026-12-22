@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { ensureJWTSecret } from '../utils/jwt.js';
 import { AuthorizationError } from '../utils/errors.js';
-import { FESTIVE_GAME_KEYS, type FestiveGameKey } from './festiveGames.js';
+import { FESTIVE_GAMES, FESTIVE_GAME_KEYS, type FestiveGameKey } from './festiveGames.js';
 
 const AUDIENCE = 'festive-game';
 
@@ -20,7 +20,7 @@ export function issueGameToken(p: { employee: string; instanceId: string; game: 
   return jwt.sign(
     { sub: p.employee, instanceId: p.instanceId, game: p.game, startedAt: Date.now() },
     signingKey(),
-    { algorithm: 'HS256', expiresIn: '30m', audience: AUDIENCE }
+    { algorithm: 'HS256', expiresIn: Math.ceil(FESTIVE_GAMES[p.game].maxDurationMs / 1000), audience: AUDIENCE }
   );
 }
 
@@ -36,7 +36,7 @@ export function verifyGameToken(token: string): GameTokenPayload {
     typeof decoded.sub !== 'string' ||
     typeof decoded.instanceId !== 'string' ||
     typeof decoded.startedAt !== 'number' ||
-    !FESTIVE_GAME_KEYS.includes(decoded.game)
+    !FESTIVE_GAME_KEYS.includes(decoded.game as FestiveGameKey)
   ) {
     throw new AuthorizationError('Invalid game token');
   }

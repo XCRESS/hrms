@@ -34,7 +34,6 @@ import PresentEmployeesModal from "./PresentEmployeesModal";
 import NonWorkingDayWarningModal from "./dashboard/NonWorkingDayWarningModal";
 import NewYearBanner from './ui/NewYearBanner';
 import IndependenceDayBanner from './ui/IndependenceDayBanner';
-import ChristmasBanner from './ui/ChristmasBanner';
 import FestiveBanner from './festive/FestiveBanner';
 
 // Subcomponents
@@ -818,7 +817,6 @@ const HRMSDashboard: React.FC = () => {
         <div className="bg-background text-foreground">
             <div className="flex flex-col">
                 <FestiveBanner username={employeeFirstName} />
-                <ChristmasBanner username={employeeFirstName} />
                 <NewYearBanner />
                 <IndependenceDayBanner username={employeeFirstName} />
                 <Header

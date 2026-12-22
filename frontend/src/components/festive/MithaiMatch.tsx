@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Crown, Loader2, Play, Repeat2, RotateCcw, Sparkles, Timer, Trophy } from 'lucide-react';
 import { useFestiveLeaderboard, useFinishFestiveGame, useStartFestiveGame } from '@/hooks/queries';
 import {
@@ -14,19 +14,14 @@ import {
   type MithaiId,
 } from '@/lib/mithaiMatch';
 import { cn } from '@/lib/utils';
-import { EmployeeAvatar } from '@/components/hr/employeeDirectory/components/EmployeeAvatar';
 import { festiveButtonClass } from './decor';
+import { GameLeaderboard, LeaderboardToggle, StatPill, gradientTextClass, overlayCardClass } from './gameChrome';
 
 const GAME = 'mithai-match' as const;
 const LEADERBOARD_LIMIT = 500;
 const CARD_SIZES = '(min-width: 768px) 140px, 22vw';
 const ARROW_STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 };
 const ZERO_WIDTH = '​';
-const MEDAL = [
-  { text: 'text-[#FCD34D]', ring: 'ring-2 ring-[#FCD34D]' },
-  { text: 'text-[#E5E7EB]', ring: 'ring-2 ring-[#E5E7EB]' },
-  { text: 'text-[#D97706]', ring: 'ring-2 ring-[#D97706]' },
-];
 
 type Phase = 'idle' | 'loading' | 'playing' | 'done';
 
@@ -60,21 +55,6 @@ function CardImage({ id, className }: { id: MithaiId | 'card-back'; className?: 
     />
   );
 }
-
-function StatPill({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) {
-  return (
-    <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-sm">
-      <span className="text-orange-50/50" aria-hidden="true">
-        {icon}
-      </span>
-      <span className="text-orange-50/70">{label}</span>
-      <strong className="tabular-nums text-orange-50">{value}</strong>
-    </div>
-  );
-}
-
-const overlayCardClass =
-  'w-full max-w-sm rounded-2xl border border-white/10 bg-[#140A0D]/90 p-6 text-center text-orange-50 shadow-2xl backdrop-blur-md';
 
 export default function MithaiMatch({ instanceId }: { instanceId: string }) {
   const [phase, setPhase] = useState<Phase>('idle');
@@ -153,8 +133,6 @@ export default function MithaiMatch({ instanceId }: { instanceId: string }) {
   };
 
   const result = finishGame.data;
-  const leaderboard = board?.leaderboard ?? [];
-  const meInList = board?.me ? leaderboard.some((row) => row.rank === board.me?.rank) : false;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 md:flex-row">
@@ -190,9 +168,9 @@ export default function MithaiMatch({ instanceId }: { instanceId: string }) {
                   }}
                   onKeyDown={(e) => onCardKeyDown(e, i)}
                   className={cn(
-                    'relative aspect-square touch-manipulation select-none rounded-[11%] transition-[box-shadow,transform] duration-300 [-webkit-tap-highlight-color:transparent] [perspective:600px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A0B10] disabled:cursor-default',
+                    'relative aspect-square touch-manipulation select-none rounded-[11%] transition-[box-shadow,transform] duration-300 [-webkit-tap-highlight-color:transparent] [perspective:600px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-festive-accent focus-visible:ring-offset-2 focus-visible:ring-offset-festive-raised disabled:cursor-default',
                     phase === 'playing' && card.state === 'down' && 'hover:-translate-y-0.5 motion-reduce:hover:translate-y-0',
-                    matched && 'shadow-[0_0_0_2px_rgba(252,211,77,0.55)]'
+                    matched && 'shadow-[0_0_0_2px_color-mix(in_srgb,var(--festive-gold)_55%,transparent)]'
                   )}
                 >
                   <span
@@ -216,22 +194,22 @@ export default function MithaiMatch({ instanceId }: { instanceId: string }) {
           </div>
 
           {phase !== 'playing' && (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#0D0608]/40 p-4 backdrop-blur-[2px]">
+            <div className="absolute inset-0 flex items-center justify-center bg-festive-shade/40 p-4 backdrop-blur-[2px]">
               <div className={overlayCardClass}>
                 {phase === 'loading' && (
                   <p className="flex items-center justify-center gap-2 text-sm">
-                    <Loader2 className="size-4 animate-spin text-[#FBBF24]" aria-hidden="true" /> Getting the sweets ready…
+                    <Loader2 className="size-4 animate-spin text-festive-accent" aria-hidden="true" /> Getting the sweets ready…
                   </p>
                 )}
 
                 {phase === 'idle' && (
                   <>
                     <p className="text-xl font-black tracking-tight">
-                      <span className="bg-gradient-to-r from-[#FDE68A] via-[#FBBF24] to-[#FB7185] bg-clip-text text-transparent">
+                      <span className={gradientTextClass}>
                         Match all 8 sweets
                       </span>
                     </p>
-                    <p className="mt-1 text-sm text-orange-50/75">Fewer moves and less time score higher.</p>
+                    <p className="mt-1 text-sm text-festive-ink/75">Fewer moves and less time score higher.</p>
                     <div className="mt-4 grid grid-cols-8 gap-1" aria-hidden="true">
                       {MITHAI_IDS.map((id) => (
                         <img
@@ -243,7 +221,7 @@ export default function MithaiMatch({ instanceId }: { instanceId: string }) {
                       ))}
                     </div>
                     {startError && (
-                      <p className="mt-3 text-sm text-[#FCA5A5]">Couldn't start the game. Check your connection and try again.</p>
+                      <p className="mt-3 text-sm text-festive-danger">Couldn't start the game. Check your connection and try again.</p>
                     )}
                     <button type="button" className={cn(festiveButtonClass, 'mt-5 w-full')} onClick={start}>
                       <Play className="size-4" aria-hidden="true" /> {startError ? 'Try again' : 'Start'}
@@ -254,33 +232,33 @@ export default function MithaiMatch({ instanceId }: { instanceId: string }) {
                 {phase === 'done' && (
                   <>
                     <div className="relative mx-auto mb-3 size-14">
-                      <div className="absolute inset-0 animate-pulse rounded-full bg-[#FCD34D] opacity-40 blur-lg motion-reduce:animate-none" />
-                      <Trophy className="relative z-10 size-14 text-[#FCD34D]" aria-hidden="true" />
+                      <div className="absolute inset-0 animate-pulse rounded-full bg-festive-gold opacity-40 blur-lg motion-reduce:animate-none" />
+                      <Trophy className="relative z-10 size-14 text-festive-gold" aria-hidden="true" />
                     </div>
-                    <p className="text-sm text-orange-50/75">
+                    <p className="text-sm text-festive-ink/75">
                       All matched in {game.moves} moves, {formatTime(elapsed)}
                     </p>
                     {result && (
                       <>
                         <p className="mt-1 text-5xl font-black tabular-nums">
-                          <span className="bg-gradient-to-r from-[#FDE68A] via-[#FBBF24] to-[#FB7185] bg-clip-text text-transparent">
+                          <span className={gradientTextClass}>
                             {result.score}
                           </span>
                         </p>
                         {result.isPersonalBest ? (
-                          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#FCD34D]/40 bg-[#FCD34D]/10 px-3 py-1 text-sm font-semibold text-[#FCD34D]">
+                          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-festive-gold/40 bg-festive-gold/10 px-3 py-1 text-sm font-semibold text-festive-gold">
                             <Sparkles className="size-3.5" aria-hidden="true" /> New personal best · Rank #{result.rank}
                           </p>
                         ) : (
-                          <p className="mt-2 text-sm text-orange-50/75">
+                          <p className="mt-2 text-sm text-festive-ink/75">
                             Best {result.bestScore} · Rank #{result.rank}
                           </p>
                         )}
                       </>
                     )}
-                    {token === null && <p className="mt-2 text-sm text-orange-50/75">Scores are saved for employee accounts.</p>}
-                    {finishGame.isPending && <p className="mt-2 text-sm text-orange-50/75">Saving your score…</p>}
-                    {finishGame.isError && <p className="mt-2 text-sm text-[#FCA5A5]">Couldn't save this score.</p>}
+                    {token === null && <p className="mt-2 text-sm text-festive-ink/75">Scores are saved for employee accounts.</p>}
+                    {finishGame.isPending && <p className="mt-2 text-sm text-festive-ink/75">Saving your score…</p>}
+                    {finishGame.isError && <p className="mt-2 text-sm text-festive-danger">Couldn't save this score.</p>}
                     <button type="button" className={cn(festiveButtonClass, 'mt-5 w-full')} onClick={start}>
                       <RotateCcw className="size-4" aria-hidden="true" /> Play again
                     </button>
@@ -295,68 +273,10 @@ export default function MithaiMatch({ instanceId }: { instanceId: string }) {
           {announcement}
         </p>
 
-        <button
-          type="button"
-          aria-expanded={showLeaderboard}
-          onClick={() => setShowLeaderboard((v) => !v)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 py-2 text-sm font-semibold text-orange-50 md:hidden"
-        >
-          <Trophy className="size-4 text-[#FCD34D]" aria-hidden="true" /> {showLeaderboard ? 'Hide leaderboard' : 'Leaderboard'}
-        </button>
+        <LeaderboardToggle open={showLeaderboard} onToggle={() => setShowLeaderboard((v) => !v)} />
       </section>
 
-      <aside
-        className={cn(
-          'min-h-0 shrink-0 flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-4 max-md:max-h-96 md:flex md:w-72',
-          showLeaderboard ? 'flex' : 'hidden'
-        )}
-      >
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-orange-50">
-          <Trophy className="size-4 text-[#FCD34D]" aria-hidden="true" /> Leaderboard
-        </h3>
-        {boardLoading ? (
-          <p className="text-sm text-orange-50/70">Loading…</p>
-        ) : leaderboard.length === 0 ? (
-          <p className="text-sm text-orange-50/70">No scores yet. Finish a game to take the top spot.</p>
-        ) : (
-          <ol className="-mr-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-2 text-sm">
-            {leaderboard.map((row) => {
-              const isMe = board?.me?.rank === row.rank;
-              const medal = MEDAL[row.rank - 1];
-              return (
-                <li
-                  key={row.rank}
-                  className={cn(
-                    'flex items-center gap-3 rounded-xl px-3 py-2.5',
-                    isMe ? 'border border-white/15 bg-white/[0.07]' : 'bg-white/[0.03]'
-                  )}
-                >
-                  <span className={cn('w-4 shrink-0 text-center text-xs font-bold', medal?.text ?? 'text-orange-50/50')}>
-                    {row.rank}
-                  </span>
-                  <EmployeeAvatar
-                    name={row.name}
-                    src={row.avatar ?? undefined}
-                    className={cn('size-10 ring-offset-2 ring-offset-[#140A0D]', medal?.ring)}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-orange-50" title={row.name}>
-                      {row.name}
-                    </span>
-                    {isMe && <span className="block text-xs text-orange-50/55">You</span>}
-                  </span>
-                  <span className="shrink-0 font-bold tabular-nums text-orange-50">{row.score}</span>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-        {board?.me && !meInList && (
-          <p className="mt-3 rounded-xl border border-white/15 bg-white/[0.07] px-3 py-2 text-sm text-orange-50">
-            You: #{board.me.rank} · {board.me.score}
-          </p>
-        )}
-      </aside>
+      <GameLeaderboard board={board} loading={boardLoading} open={showLeaderboard} />
     </div>
   );
 }

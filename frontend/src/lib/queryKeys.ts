@@ -207,12 +207,6 @@ export const queryKeys = {
     pushSync: () => ['notifications', 'push-sync'] as const,
   },
 
-  // Gift Game / Tetris (Christmas feature)
-  giftGame: {
-    all: () => ['gift-game'] as const,
-    leaderboard: (params?: { limit?: number; period?: string }) => ['gift-game', 'leaderboard', params] as const,
-  },
-
   festive: {
     all: () => ['festive'] as const,
     leaderboardFor: (instanceId: string, game: string) => ['festive', 'leaderboard', instanceId, game] as const,

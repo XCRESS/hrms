@@ -82,6 +82,22 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-festive-surface: var(--festive-surface);
+  --color-festive-raised: var(--festive-raised);
+  --color-festive-shade: var(--festive-shade);
+  --color-festive-dusk: var(--festive-dusk);
+  --color-festive-ink: var(--festive-ink);
+  --color-festive-primary: var(--festive-primary);
+  --color-festive-accent: var(--festive-accent);
+  --color-festive-gold: var(--festive-gold);
+  --color-festive-highlight: var(--festive-highlight);
+  --color-festive-pop: var(--festive-pop);
+  --color-festive-deep: var(--festive-deep);
+  --color-festive-button-from: var(--festive-button-from);
+  --color-festive-button-to: var(--festive-button-to);
+  --color-festive-button-ink: var(--festive-button-ink);
+  --color-festive-danger: var(--festive-danger);
 }
 
 :root {
@@ -164,7 +180,8 @@
    Light: Snow White, Cardinal Red, Pine Green (High Key)
    Dark: Soft Cocoa, Ruby, Gold (Low Key)
    ========================================= */
-html[data-theme='christmas'] {
+html[data-theme='christmas'],
+[data-festive-theme='christmas'] {
   --background: #FFFAFA;
   /* Snow White */
   --foreground: #2D2A26;
@@ -202,7 +219,8 @@ html[data-theme='christmas'] {
   --sidebar-ring: #DC2626;
 }
 
-html.dark[data-theme='christmas'] {
+html.dark[data-theme='christmas'],
+.dark [data-festive-theme='christmas'] {
   --background: #2C1810;
   /* Dark Warm Cocoa (Softer than black) */
   --foreground: #FDE8E8;
@@ -671,18 +689,41 @@ html[data-theme='diwali'] ::selection {
   color: #3B1A00;
 }
 
-/* The festive banner is always a Diwali night, whatever the light/dark mode. */
+/* Festive banner/hub palettes: always a night scene, whatever the light/dark mode. */
 [data-festive-theme='diwali'] {
-  --festive-night: #1B0F2E;
-  --festive-night-deep: #2A0E1F;
-  --festive-ivory: #FFF1D6;
-  --festive-gold: #F5C451;
-  --festive-flame: #FFE7A3;
-  --festive-flame-outer: #FF7A1A;
-  --festive-marigold: #F97316;
-  --festive-marigold-light: #FBBF24;
-  --festive-clay: #9A3412;
-  --festive-clay-dark: #5C1A08;
+  --festive-surface: #140A0D;
+  --festive-raised: #1A0B10;
+  --festive-shade: #0D0608;
+  --festive-dusk: #3B1024;
+  --festive-ink: #FFF7ED;
+  --festive-primary: #F97316;
+  --festive-accent: #FBBF24;
+  --festive-gold: #FCD34D;
+  --festive-highlight: #FDE68A;
+  --festive-pop: #FB7185;
+  --festive-deep: #BE185D;
+  --festive-button-from: #F97316;
+  --festive-button-to: #FBBF24;
+  --festive-button-ink: #2A0E00;
+  --festive-danger: #FCA5A5;
+}
+
+[data-festive-theme='christmas'] {
+  --festive-surface: #0B1A13;
+  --festive-raised: #0F2219;
+  --festive-shade: #050D09;
+  --festive-dusk: #3A0D12;
+  --festive-ink: #FFF8F0;
+  --festive-primary: #EF4444;
+  --festive-accent: #FACC15;
+  --festive-gold: #FDE047;
+  --festive-highlight: #FEF3C7;
+  --festive-pop: #F87171;
+  --festive-deep: #15803D;
+  --festive-button-from: #FACC15;
+  --festive-button-to: #FDE68A;
+  --festive-button-ink: #450A0A;
+  --festive-danger: #FCA5A5;
 }
 
 @keyframes diya-flicker {
@@ -690,6 +731,11 @@ html[data-theme='diwali'] ::selection {
   25% { transform: scale(0.93, 1.07) skewX(-3deg); opacity: 1; }
   50% { transform: scale(1.05, 0.95) skewX(2deg); opacity: 0.85; }
   75% { transform: scale(0.97, 1.04) skewX(-1deg); opacity: 1; }
+}
+
+@keyframes star-twinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  50% { transform: scale(0.85) rotate(8deg); opacity: 0.8; }
 }
 
 @layer base {
@@ -732,15 +778,6 @@ html[data-theme='diwali'] ::selection {
   input::-ms-clear {
     display: none;
   }
-}
-
-/* Christmas Festive Fonts */
-.font-christmas {
-  font-family: 'Mountains of Christmas', cursive;
-}
-
-.font-script {
-  font-family: 'Great Vibes', cursive;
 }
 
 /* Used in several places (Sidebar, stat rows) but never actually defined —

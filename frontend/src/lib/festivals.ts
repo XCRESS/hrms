@@ -1,6 +1,6 @@
 import type { CustomTheme, FestiveGameKey, Holiday } from '@/types';
 
-export type FestivalKey = 'diwali';
+export type FestivalKey = 'diwali' | 'christmas';
 
 type MonthDay = { month: number; day: number };
 
@@ -15,9 +15,11 @@ export interface Festival {
   banner: {
     name: string;
     title: string;
+    /** Badge text once the day has arrived. */
+    tagline: string;
+    salutation: string;
     greeting: (name: string) => string;
     cta: string;
-    effect: 'diyas' | 'none';
   };
   games: readonly FestiveGameKey[];
   greetings: readonly string[];
@@ -40,9 +42,10 @@ export const FESTIVALS: readonly Festival[] = [
     banner: {
       name: 'Diwali',
       title: 'Happy Diwali',
+      tagline: 'Festival of Lights',
+      salutation: 'Happy Diwali',
       greeting: (name) => `Happy Diwali, ${name}! Wishing you light and laddoos.`,
       cta: 'Play Mithai Match',
-      effect: 'diyas',
     },
     games: ['mithai-match'],
     greetings: [
@@ -54,6 +57,30 @@ export const FESTIVALS: readonly Festival[] = [
       'May your days be bright, your inbox light, and your sweets plentiful.',
       'Wishing you and your family a Diwali full of warmth, laughter and light.',
       'May the glow of the diyas bring you peace, prosperity and a well-deserved break.',
+    ],
+  },
+  {
+    key: 'christmas',
+    theme: 'christmas',
+    window: { kind: 'fixed', start: { month: 12, day: 22 }, end: { month: 12, day: 28 }, anchor: { month: 12, day: 25 } },
+    banner: {
+      name: 'Christmas',
+      title: 'Merry Christmas',
+      tagline: 'Season of Joy',
+      salutation: 'Merry Christmas',
+      greeting: (name) => `Merry Christmas, ${name}! Wishing you joy and a well-earned break.`,
+      cta: 'Play Block Party',
+    },
+    games: ['block-party'],
+    greetings: [
+      'Thank you for your dedication this year. Wishing you a joyful, well-deserved holiday season.',
+      'May your holidays be merry, your inbox quiet, and your hot chocolate never run out.',
+      'Your hard work made a real difference this year. Enjoy a magical Christmas and a restful break.',
+      'Wishing you warm lights, good company and a season full of small wonders.',
+      'May this Christmas bring you rest, laughter and time with the people you love.',
+      'Here is to cosy evenings, full plates and a fresh start in the new year.',
+      'Laptops closed, lights twinkling. Wishing you a peaceful and happy Christmas.',
+      'May the season wrap you in warmth and send you into the new year recharged.',
     ],
   },
 ];
@@ -101,9 +128,11 @@ function resolveWindow(
   return { anchorDate, windowStart: addDays(anchorDate, -w.daysBefore), windowEnd: addDays(anchorDate, w.daysAfter) };
 }
 
-/** undefined = holidays never loaded, so whether a festival is running is unknown. */
+/** undefined = holidays never loaded, so whether a festival is running is unknown. Fixed-date festivals don't need them. */
 export function resolveFromHolidays(today: string, holidays: readonly Holidayish[] | undefined) {
-  return holidays === undefined ? undefined : resolveActiveFestival(today, holidays);
+  if (holidays !== undefined) return resolveActiveFestival(today, holidays);
+  const fixed = FESTIVALS.filter((f) => f.window.kind === 'fixed');
+  return resolveActiveFestival(today, [], fixed) ?? undefined;
 }
 
 export function resolveActiveFestival(

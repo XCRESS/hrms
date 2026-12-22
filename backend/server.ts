@@ -150,7 +150,6 @@ import expenseRoutes from "./routes/expense.routes.js";
 import letterRoutes from "./routes/letter.routes.js";
 import accessRoutes from "./routes/access.routes.js";
 import festiveRoutes from "./routes/festive.routes.js";
-import tetrisRoutes from "./features/tetris/tetris.routes.js";
 
 // Notification Services
 import NotificationService from "./services/notificationService.js";
@@ -192,7 +191,6 @@ app.use("/api/expenses", expenseRoutes);
 app.use("/api/access", accessRoutes);
 app.use("/api/letters", letterRoutes);
 app.use("/health", healthRoutes);
-app.use("/api/tetris", tetrisRoutes);
 app.use("/api/festive", festiveRoutes);
 
 app.get('/', (req: Request, res: Response) => {

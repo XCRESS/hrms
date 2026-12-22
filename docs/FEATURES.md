@@ -90,8 +90,7 @@ finish a feature.
 - Holiday reminders, birthday wishes, work milestones (scheduled) — live
 
 ## Festive & fun
-- Festive module: Diwali theme, banner, Mithai Match game, leaderboard — live
-- Christmas banner + gift game (Tetris: scores, rank, leaderboard) — live; separate from the festive module, backend in `backend/features/tetris/`
+- Festive module: Diwali (Mithai Match) and Christmas (Block Party) — theme, banner, game, per-year leaderboard — live
 - Independence Day and New Year banners — live; also separate from the festive module
 - Seasonal theme (Settings → Appearance) — live
 

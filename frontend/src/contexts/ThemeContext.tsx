@@ -39,7 +39,7 @@ const readSeasonalState = (theme: CustomTheme): SeasonalState => ({
   autoApplied: readStored(AUTO_APPLIED_KEY),
 });
 
-/** Date-driven themes (Independence, Christmas, New Year) that override 'default'. Pure: returns the next state, or null. */
+/** Date-driven themes (Independence, New Year) that override 'default'; festivals in lib/festivals.ts are applied by FestiveThemeSync. Pure: returns the next state, or null. */
 const autoSeasonalStep = (s: SeasonalState, now: Date, autoEnabled: boolean): SeasonalState | null => {
   const month = now.getMonth();
   const day = now.getDate();
@@ -53,16 +53,11 @@ const autoSeasonalStep = (s: SeasonalState, now: Date, autoEnabled: boolean): Se
     return switchTo('default', null);
   }
 
-  const isDefaultOrChristmas = !s.stored || s.stored === 'default' || s.stored === 'christmas';
-  const shouldAutoApply = s.theme === 'default' || (s.theme === 'christmas' && isDefaultOrChristmas);
-  if (!shouldAutoApply || !autoEnabled) return null;
-
-  if (month === 11) {
-    if (day > 25) return switchTo('newyear');
-    return s.stored === 'default' && s.theme !== 'christmas' ? switchTo('christmas') : null;
-  }
-  if (month === 0) return switchTo('newyear');
-  return null;
+  // After the Christmas festival window (Dec 22–28). Christmas rolls over too: themes set by the old
+  // date rule carry no auto-applied marker, so FestiveThemeSync would never revert them.
+  const isNewYear = (month === 11 && day > 28) || month === 0;
+  if (!autoEnabled || !isNewYear || (s.theme !== 'default' && s.theme !== 'christmas')) return null;
+  return switchTo('newyear', s.theme === 'christmas' ? null : s.autoApplied);
 };
 
 const settleSeasonal = (start: SeasonalState, now: Date, autoEnabled: boolean): SeasonalState => {

@@ -954,44 +954,6 @@ export interface PaginatedResponse<T> {
 }
 
 // ============================================================================
-// GIFT GAME / TETRIS
-// ============================================================================
-
-export interface TetrisScore {
-  _id: string;
-  userId: string;
-  playerName: string;
-  score: number;
-  level: number;
-  linesCleared: number;
-  createdAt: string;
-}
-
-export interface TetrisLeaderboardEntry {
-  playerName: string;
-  score: number;
-  level: number;
-  rank: number;
-}
-
-export interface TetrisLeaderboardParams {
-  limit?: number;
-  period?: 'all-time' | 'today' | 'week' | 'month';
-}
-
-export interface SaveTetrisScoreData {
-  score: number;
-  level: number;
-  linesCleared: number;
-}
-
-export interface SaveTetrisScoreResponse {
-  savedScore: TetrisScore;
-  isPersonalBest: boolean;
-  previousBest?: number;
-}
-
-// ============================================================================
 // FORM DATA TYPES
 // ============================================================================
 
@@ -1310,7 +1272,7 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 // Custom theme options
 export type CustomTheme = 'default' | 'christmas' | 'newyear' | 'independence' | 'diwali' | 'ocean' | 'forest';
 
-export type FestiveGameKey = 'mithai-match';
+export type FestiveGameKey = 'mithai-match' | 'block-party';
 
 export interface FestiveLeaderboard {
   leaderboard: { rank: number; name: string; score: number; avatar: string | null }[];
