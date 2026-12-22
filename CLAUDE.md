@@ -178,6 +178,10 @@ warranted, one line beats five.
 **Frontend**: query hook (+ key, + endpoint) → component → route in `main.tsx`,
 wrapped in `RequireRole` if admin/HR-only → `pnpm typecheck` and `pnpm lint`.
 
+## Feature list
+
+`docs/FEATURES.md` lists every feature. Adding, removing or finishing one → update its line.
+
 ## Commits
 
 **Never add a `Co-Authored-By` trailer.** No AI co-author, no

@@ -30,3 +30,5 @@ config.yaml
 # Ignore nul files
 nul
 .superpowers/
+# brag launch-video renders
+brag-output*/
