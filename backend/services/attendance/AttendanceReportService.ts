@@ -13,6 +13,7 @@ import AttendanceBusinessService from './AttendanceBusinessService.js';
 import Attendance from '../../models/Attendance.model.js';
 import Leave from '../../models/Leave.model.js';
 import { getISTDayBoundaries } from '../../utils/timezone.js';
+import settingsService from '../settings/SettingsService.js';
 import type { HolidayMap } from '../workCalendar.js';
 import type { EmployeeScope } from '../../types/index.js';
 
@@ -53,8 +54,8 @@ export class AttendanceReportService {
   }
 
   /**
-   * Reports for many employees from three queries total (attendance, leaves,
-   * holidays), instead of four per employee.
+   * Reports for many employees from a fixed number of queries, instead of several
+   * per employee.
    */
   static async generateEmployeeReports(employees: any[], startDate: Date, endDate: Date): Promise<any[]> {
     if (employees.length === 0) return [];
@@ -74,7 +75,8 @@ export class AttendanceReportService {
         startDate: { $lte: endOfDay.toJSDate() },
         endDate: { $gte: startOfDay.toJSDate() }
       }).lean(),
-      AttendanceDataService.getHolidaysInRange(startDate, endDate)
+      AttendanceDataService.getHolidaysInRange(startDate, endDate),
+      settingsService.preloadDepartments(employees.map((e) => e.department))
     ]);
 
     const recordsByEmployee = new Map<string, Map<string, any>>();
@@ -194,6 +196,7 @@ export class AttendanceReportService {
     // Get holidays and leaves for today
     const holidayMap = await AttendanceDataService.getHolidaysInRange(date, date);
     const todayLeaves = await AttendanceDataService.getApprovedLeavesInRange(date, date);
+    await settingsService.preloadDepartments(allEmployees.map((e) => e.department));
 
     // Process attendance for all employees
     const processedRecords = await Promise.all(

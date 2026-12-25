@@ -12,10 +12,10 @@
  * - Configurable timezone (not hardcoded)
  */
 
-import { DateTime } from 'luxon';
+import { DateTime, FixedOffsetZone } from 'luxon';
 
-const DEFAULT_TIMEZONE = 'Asia/Kolkata';
-export const IST_TIMEZONE = DEFAULT_TIMEZONE;
+// Fixed offset, not 'Asia/Kolkata': Luxon re-derives a named zone's offset through Intl on every operation (~10x slower), and IST has no DST.
+export const IST_TIMEZONE = FixedOffsetZone.instance(330);
 
 /**
  * Business hour time configuration
